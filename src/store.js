@@ -96,3 +96,10 @@ export async function syncCircle(c) {
 }
 export const syncAll = () => Promise.all(getState().circles.filter((c) => c.remote).map(syncCircle));
 export const isFull = (c) => !c.remote || (c.members || []).length >= c.size;
+
+// تكافلية: same installment for all, payout grows with the turn (early turns get a bit less, late turns a bit more; total = pot)
+export const payoutOf = (c, turn) => {
+  const pot = c.amount * c.size;
+  if (c.type !== 'takaful') return pot;
+  return Math.round(pot + (turn - (c.size + 1) / 2) * pot * 0.01);
+};

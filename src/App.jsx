@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   useStore, getState, setState, resetAll, isVerified, active, monthOf, typeName, shownName, fmt,
-  TAKAFUL, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull,
+  TAKAFUL, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull, payoutOf,
 } from './store.js';
 import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, setMonth, myId, openPreset, autoPays } from './services/remote.js';
 import { go, useNav } from './nav.js';
@@ -358,14 +358,14 @@ function Choose() {
           ))}
         </div>
         <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: '#4B5563', minHeight: 48 }}>
-          {tk ? tr('لو تأخر أحد، الصندوق الاحتياطي يغطيه وتستلم دورك بوقته.') : tr('جمعية عادية بين أعضاء موثّقين، كل واحد يستلم بدوره.')}
+          {tk ? tr('القسط نفسه للكل. كل ما تأخر دورك، زاد المبلغ اللي تستلمه. ولو تأخر أحد، الصندوق الاحتياطي يغطيه.') : tr('جمعية عادية بين أعضاء موثّقين، كل واحد يستلم بدوره.')}
         </p>
       </div>
       {tk ? (
         <div className="stack" style={{ gap: 22 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 20px', borderRadius: 20, background: '#FFF6D6' }}>
             <div className="stack"><span style={{ fontSize: 14, color: '#4B5563' }}>{tr('القسط الشهري')}</span><span style={{ fontSize: 24, fontWeight: 700 }}>{TAKAFUL.amount} {tr('د.ك')}</span></div>
-            <div className="stack" style={{ alignItems: 'flex-end' }}><span style={{ fontSize: 14, color: '#4B5563' }}>{tr('تستلم مرة وحدة')}</span><span style={{ fontSize: 24, fontWeight: 700 }}>{fmt(TAKAFUL.amount * TAKAFUL.size)} {tr('د.ك')}</span></div>
+            <div className="stack" style={{ alignItems: 'flex-end' }}><span style={{ fontSize: 14, color: '#4B5563' }}>{tr('تستلم مرة وحدة')}</span><span style={{ fontSize: 24, fontWeight: 700 }}>{fmt(payoutOf({ ...TAKAFUL, type: 'takaful' }, turn))} {tr('د.ك')}</span></div>
           </div>
           <div className="stack" style={{ gap: 12 }}>
             <span style={{ fontSize: 19, fontWeight: 700 }}>{tr('اختر دورك')}</span>
@@ -377,6 +377,7 @@ function Choose() {
                     style={{ height: 60, borderRadius: 14, border: '2px solid ' + (sel ? '#1D4ED8' : taken ? '#F3F4F6' : '#E5E7EB'), background: sel ? '#1D4ED8' : taken ? '#F3F4F6' : '#FFFFFF', color: sel ? '#FFFFFF' : taken ? '#9CA3AF' : '#1B1F2A', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
                     <span style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.2 }}>{n}</span>
                     <span style={{ fontSize: 11, lineHeight: 1.2 }}>{mo(i)}</span>
+                    <span style={{ fontSize: 10, lineHeight: 1.2, fontWeight: 700 }}>{fmt(payoutOf({ ...TAKAFUL, type: 'takaful' }, n))}</span>
                   </button>
                 );
               })}
@@ -619,7 +620,7 @@ function TurnPick() {
       <Title sub={tr('كل الأعضاء موثّقين، واختر الشهر اللي يناسبك تستلم فيه.')}>{tr('اختر دورك')}</Title>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 20px', borderRadius: 20, background: '#FFF6D6' }}>
         <div className="stack"><span style={{ fontSize: 14, color: '#4B5563' }}>{tr('القسط الشهري')}</span><span style={{ fontSize: 24, fontWeight: 700 }}>{d.amount} {tr('د.ك')}</span></div>
-        <div className="stack" style={{ alignItems: 'flex-end' }}><span style={{ fontSize: 14, color: '#4B5563' }}>{tr('تستلم مرة وحدة')}</span><span style={{ fontSize: 24, fontWeight: 700 }}>{fmt(d.amount * d.size)} {tr('د.ك')}</span></div>
+        <div className="stack" style={{ alignItems: 'flex-end' }}><span style={{ fontSize: 14, color: '#4B5563' }}>{tr('تستلم مرة وحدة')}</span><span style={{ fontSize: 24, fontWeight: 700 }}>{fmt(payoutOf(d, d.turn))} {tr('د.ك')}</span></div>
       </div>
       <div className="stack" style={{ gap: 12 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(' + (d.size % 6 === 0 && d.size <= 12 ? 6 : 5) + ', minmax(0, 1fr))', gap: 8 }}>
@@ -630,6 +631,7 @@ function TurnPick() {
                 style={{ height: 60, borderRadius: 14, border: '2px solid ' + (sel ? '#1D4ED8' : tk ? '#F3F4F6' : '#E5E7EB'), background: sel ? '#1D4ED8' : tk ? '#F3F4F6' : '#FFFFFF', color: sel ? '#FFFFFF' : tk ? '#9CA3AF' : '#1B1F2A', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
                 <span style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.2 }}>{n}</span>
                 <span style={{ fontSize: 11, lineHeight: 1.2 }}>{mm.m}</span>
+                {d.type === 'takaful' && <span style={{ fontSize: 10, lineHeight: 1.2, fontWeight: 700 }}>{fmt(payoutOf(d, n))}</span>}
               </button>
             );
           })}
@@ -692,7 +694,7 @@ function Confirm() {
         [tr('القسط الشهري'), d.amount + tr(' د.ك')],
         [tr('المدة'), d.size + (d.size > 10 ? tr(' شهر') : tr(' أشهر'))],
         [tr('دورك بالاستلام'), tr('الشهر ') + d.turn + ' · ' + m.m + ' ' + m.y],
-        [tr('تستلم'), fmt(d.amount * d.size) + tr(' د.ك')],
+        [tr('تستلم'), fmt(payoutOf(d, d.turn)) + tr(' د.ك')],
       ]} />
       <div className="spacer" />
       <div className="stack" style={{ gap: 14 }}>
@@ -786,7 +788,7 @@ function Members({ c }) {
             <span style={{ width: 30, height: 30, borderRadius: '50%', background: mb ? '#FFF6D6' : '#F9FAFB', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, flexShrink: 0 }}>{t}</span>
             <div className="stack" style={{ flexGrow: 1, minWidth: 0 }}>
               <span style={{ fontSize: 15, fontWeight: 700, color: mb ? '#1B1F2A' : '#9CA3AF' }}>{name}</span>
-              <span style={{ fontSize: 12, color: '#6B7280' }}>{tr('يستلم في')} {mm.m} {mm.y}</span>
+              <span style={{ fontSize: 12, color: '#6B7280' }}>{tr('يستلم في')} {mm.m} {mm.y}{c.type === 'takaful' ? ' · ' + fmt(payoutOf(c, t)) + tr(' د.ك') : ''}</span>
             </div>
             {!mb ? pill('#F9FAFB', '#9CA3AF', tr('بانتظار عضو'))
               : !isFull(c) ? pill('#F3F4F6', '#4B5563', tr('انضم'))
@@ -808,7 +810,7 @@ function My() {
   const paid = !!c.paid[c.current];
   const finished = c.current > c.size;
   const isTurn = c.current > c.turn || (c.current === c.turn && paid);
-  const total = fmt(c.amount * c.size);
+  const total = fmt(payoutOf(c, c.turn));
   const waiting = c.remote && !isFull(c);
   const free = Array.from({ length: c.size }, (_, i) => i + 1).filter((t) => !(c.members || []).some((m) => m.turn === t));
   const next = async () => {
@@ -1011,7 +1013,7 @@ function Payout() {
       <TopBar onBack={() => go('my')} />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '28px 20px', borderRadius: 28, background: '#FFD23F' }}>
         <span style={{ fontSize: 18, fontWeight: 700 }}>{got ? tr('وصلك دورك!') : tr('دورك قادم')}</span>
-        <span style={{ fontSize: 52, fontWeight: 700, lineHeight: 1.05 }}>{fmt(c.amount * c.size)} {tr('د.ك')}</span>
+        <span style={{ fontSize: 52, fontWeight: 700, lineHeight: 1.05 }}>{fmt(payoutOf(c, c.turn))} {tr('د.ك')}</span>
         <span style={{ fontSize: 15 }}>{got ? tr('تحوّلت تلقائياً لحسابك') : tr('تتحوّل تلقائياً لحسابك في موعدها')}</span>
       </div>
       <Rows items={[
@@ -1036,7 +1038,7 @@ function notifList(s) {
   else L.push({ k: 'paid', title: tr('تم استلام قسط ') + m.m, body: c.amount + tr(' د.ك · شكراً لالتزامك'), when: tr('اليوم'), to: 'paid', icon: ICONS.check, bg: '#F0FDF4', iconBg: '#DCFCE7', ink: '#15803D' });
   if (c.type === 'takaful') L.push({ k: 'res', title: tr('الصندوق الاحتياطي غطّى عضو متأخر'), body: tr('جمعيتك ماشية بوقتها، وما يأثر على دورك.'), when: tr('أمس'), to: 'reserve', icon: ICONS.shield, bg: '#FFF6D6', iconBg: '#FFD23F', ink: '#1B1F2A' });
   if (prev) L.push({ k: 'prev', title: tr('تم استلام قسط ') + prev.m, body: c.amount + tr(' د.ك · شكراً لالتزامك'), when: '18 ' + prev.m, to: 'paid', icon: ICONS.check, bg: '#F0FDF4', iconBg: '#DCFCE7', ink: '#15803D' });
-  L.push({ k: 'turn', title: c.current >= c.turn ? tr('وصلك دورك!') : tr('دورك بالاستلام في ') + mt.m, body: (c.current >= c.turn ? tr('تحوّل ') : tr('بيوصلك ')) + fmt(c.amount * c.size) + tr(' د.ك تلقائياً في حسابك.'), when: c.current >= c.turn ? tr('اليوم') : '2 ' + monthOf(c, 1).m, to: 'payout', icon: ICONS.gift, bg: '#F9FAFB', iconBg: '#E5E7EB', ink: '#1B1F2A' });
+  L.push({ k: 'turn', title: c.current >= c.turn ? tr('وصلك دورك!') : tr('دورك بالاستلام في ') + mt.m, body: (c.current >= c.turn ? tr('تحوّل ') : tr('بيوصلك ')) + fmt(payoutOf(c, c.turn)) + tr(' د.ك تلقائياً في حسابك.'), when: c.current >= c.turn ? tr('اليوم') : '2 ' + monthOf(c, 1).m, to: 'payout', icon: ICONS.gift, bg: '#F9FAFB', iconBg: '#E5E7EB', ink: '#1B1F2A' });
   return L;
 }
 

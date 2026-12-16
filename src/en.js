@@ -96,5 +96,6 @@ export const EN = {
 'باقي مكان واحد':'1 spot left',
 'الجمعية تبدأ لما يكتمل العدد. أو خل سند يكمل الأماكن الفاضية الحين.':'The jamiya starts once it is full, or let Sanad fill the open spots now.',
 'كمّلها مع سند':'Complete it with Sanad',
+'القسط نفسه للكل. كل ما تأخر دورك، زاد المبلغ اللي تستلمه. ولو تأخر أحد، الصندوق الاحتياطي يغطيه.':'Everyone pays the same. The later your turn, the more you receive. If someone is late, the reserve fund covers them.',
 };
 export const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
