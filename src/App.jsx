@@ -776,7 +776,8 @@ function Members({ c }) {
               <span style={{ fontSize: 15, fontWeight: 700, color: mb ? '#1B1F2A' : '#9CA3AF' }}>{name}</span>
               <span style={{ fontSize: 12, color: '#6B7280' }}>{tr('يستلم في')} {mm.m} {mm.y}{c.type === 'takaful' ? ' · ' + fmt(payoutOf(c, t)) + tr(' د.ك') : ''}</span>
             </div>
-            {!mb ? pill('#F9FAFB', '#9CA3AF', tr('بانتظار عضو'))
+            {c.current > c.size && mb ? pill('#F0FDF4', '#15803D', tr('استلم'))
+              : !mb ? pill('#F9FAFB', '#9CA3AF', tr('بانتظار عضو'))
               : !isFull(c) ? pill('#F3F4F6', '#4B5563', tr('انضم'))
               : mb.sanad ? pill('#FFF6D6', '#92400E', tr('مضمون'))
               : pd ? pill('#F0FDF4', '#15803D', tr('دفع'))
@@ -822,7 +823,7 @@ function My() {
           <span style={{ position: 'absolute', top: 9, left: 10, width: 9, height: 9, borderRadius: '50%', background: '#1D4ED8' }} />
         </button>
       </div>
-      {s.circles.length > 1 && (
+      {s.circles.length > 0 && (
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -24px', padding: '0 24px' }}>
           {s.circles.map((x, i) => {
             const on = x.id === c.id;

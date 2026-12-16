@@ -112,5 +112,6 @@ export const EN = {
 'جمعية تكافلية جديدة':'New takaful jamiya',
 'الاستلام من الدور الأول للأخير':'Payout, first to last turn',
 'جمعية محمية، وكل ما صبرت أكثر استلمت أكثر.':'A protected jamiya: the longer you wait, the more you receive.',
+'استلم':'Received',
 };
 export const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
