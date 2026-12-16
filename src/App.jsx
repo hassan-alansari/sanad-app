@@ -864,9 +864,12 @@ function My() {
         </button>
       )}
       {waiting && (c.mine || c.owner === 'sanad' || c.type === 'takaful') && (
-        <div className="stack" style={{ gap: 10, padding: '14px 16px', borderRadius: 18, border: '2px solid #E5E7EB', background: '#fff' }}>
-          <span style={{ fontSize: 15, lineHeight: 1.55 }}>{tr('الجمعية تبدأ لما يكتمل العدد. أو خل سند يكمل الأماكن الفاضية الحين.')}</span>
-          <button className="btn2" style={{ height: 48 }} onClick={fill}>{tr('كمّلها مع سند')}</button>
+        <div className="stack" style={{ gap: 10, padding: '14px 16px', borderRadius: 18, border: '2px solid #FFD23F', background: '#FFF6D6' }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <Logo size={32} colors={['#1D4ED8', '#F5B700', '#1D4ED8']} label="" />
+            <span style={{ fontSize: 15, lineHeight: 1.55 }}>{tr('الجمعية تبدأ لما يكتمل العدد. أو خل سند يكمل الأماكن الفاضية الحين.')}</span>
+          </div>
+          <button onClick={fill} style={{ height: 50, border: 0, borderRadius: 16, background: '#FFD23F', color: '#1B1F2A', fontSize: 17, fontWeight: 700 }}>{tr('كمّلها مع سند')}</button>
         </div>
       )}
       <button onClick={() => go('payout')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 4, border: 0, background: 'transparent', color: '#1B1F2A', textAlign: 'start' }}>
