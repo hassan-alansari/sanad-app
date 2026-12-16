@@ -3,7 +3,7 @@ import {
   useStore, getState, setState, resetAll, isVerified, active, monthOf, typeName, shownName, fmt,
   TAKAFUL, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull,
 } from './store.js';
-import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, setMonth, myId } from './services/remote.js';
+import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, setMonth, myId, openPreset, autoPays } from './services/remote.js';
 import { go, useNav } from './nav.js';
 import { sendOtp, verifyOtp, otpIsDemo } from './services/otp.js';
 import {
@@ -341,6 +341,11 @@ function Choose() {
   const tk = type === 'takaful';
   const pick = (t) => setType(t);
   const s = useStore();
+  const [r, setR] = useState(null);
+  useEffect(() => { let on = true; openPreset('takaful', { ...TAKAFUL, type: 'takaful' }).then((x) => on && setR(x)).catch(() => {}); return () => { on = false; }; }, []);
+  const tTaken = r ? r.members.map((m) => m.turn) : TAKAFUL.taken;
+  const mineIn = r && s.circles.find((c) => c.code === r.code);
+  useEffect(() => { if (tTaken.includes(turn)) { const f = Array.from({ length: TAKAFUL.size }, (_, i) => i + 1).find((n) => !tTaken.includes(n)); f && setTurn(f); } }, [r]);
   return (
     <div className="screen" style={{ gap: 22 }}>
       <TopBar onBack={() => go(s.circles.length ? 'my' : 'verify')} label={s.circles.length ? '' : tr('الخطوة 2 من 2')} />
@@ -366,7 +371,7 @@ function Choose() {
             <span style={{ fontSize: 19, fontWeight: 700 }}>{tr('اختر دورك')}</span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8 }}>
               {Array.from({ length: TAKAFUL.size }, (_, i) => {
-                const n = i + 1, taken = TAKAFUL.taken.includes(n), sel = turn === n;
+                const n = i + 1, taken = tTaken.includes(n), sel = turn === n;
                 return (
                   <button key={n} disabled={taken} onClick={() => setTurn(n)} aria-label={tr('الدور ') + n + (taken ? tr(' محجوز') : '')} aria-pressed={sel}
                     style={{ height: 60, borderRadius: 14, border: '2px solid ' + (sel ? '#1D4ED8' : taken ? '#F3F4F6' : '#E5E7EB'), background: sel ? '#1D4ED8' : taken ? '#F3F4F6' : '#FFFFFF', color: sel ? '#FFFFFF' : taken ? '#9CA3AF' : '#1B1F2A', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
@@ -388,7 +393,8 @@ function Choose() {
       )}
       <div className="spacer" />
       {tk
-        ? <button className="btn" onClick={() => { setState({ draft: { type: 'takaful', amount: TAKAFUL.amount, size: TAKAFUL.size, turn, start: 0, year: 2027, current: 4 } }); go('confirm'); }}>{tr('انضم للجمعية')}</button>
+        ? (mineIn ? <button className="btn" onClick={() => { setState({ activeId: mineIn.id }); go('my'); }}>{tr('أنت عضو فيها · روح لجمعيتي')}</button>
+          : <button className="btn" disabled={!r} onClick={() => { setState({ draft: { type: 'takaful', amount: TAKAFUL.amount, size: TAKAFUL.size, taken: tTaken, turn, start: r.start, year: r.year, current: r.current, code: r.code, remote: true } }); go('confirm'); }}>{r ? tr('انضم للجمعية') : <span className="spin" />}</button>)
         : <button className="btn" onClick={() => go('classic')}>{tr('شوف الجمعيات التقليدية')}</button>}
     </div>
   );
@@ -396,10 +402,17 @@ function Choose() {
 
 function Classic() {
   const [sel, setSel] = useState(null);
+  const s = useStore();
+  const [live, setLive] = useState({});
+  useEffect(() => { let on = true; CLASSIC_LIST.forEach((j) => openPreset(j.id, { ...j, type: 'classic' }).then((x) => on && x && setLive((L) => ({ ...L, [j.id]: x }))).catch(() => {})); return () => { on = false; }; }, []);
   const join = () => {
-    const j = CLASSIC_LIST[sel];
-    const free = Array.from({ length: j.size }, (_, k) => k + 1).filter((n) => !j.taken.includes(n));
-    setState({ draft: { type: 'classic', amount: j.amount, size: j.size, taken: j.taken, turn: free[0], start: j.start, year: 2027, current: 1 } });
+    const j = CLASSIC_LIST[sel], r = live[j.id];
+    if (!r) return;
+    const mineIn = s.circles.find((c) => c.code === r.code);
+    if (mineIn) { setState({ activeId: mineIn.id }); go('my'); return; }
+    const taken = r.members.map((m) => m.turn);
+    const free = Array.from({ length: j.size }, (_, k) => k + 1).filter((n) => !taken.includes(n));
+    setState({ draft: { type: 'classic', amount: j.amount, size: j.size, taken, turn: free[0], start: r.start, year: r.year, current: r.current, code: r.code, remote: true } });
     go('turn');
   };
   return (
@@ -407,9 +420,12 @@ function Classic() {
       <TopBar onBack={() => go('choose')} />
       <Title sub={tr('اختر جمعية تنضم لها، أو أنشئ جمعيتك.')}>{tr('الجمعيات التقليدية')}</Title>
       <div className="stack" style={{ gap: 12 }}>
-        {CLASSIC_LIST.map((j, i) => {
+        {CLASSIC_LIST.map((j0, i) => {
+          let j = j0;
           const on = sel === i;
-          const left = j.left === 2 ? tr('باقي مكانين') : tr('باقي ') + j.left + tr(' أماكن');
+          const lv = live[j.id] ? j.size - live[j.id].members.length : j.left;
+          j = { ...j, left: lv };
+          const left = j.left === 1 ? tr('باقي مكان واحد') : j.left === 2 ? tr('باقي مكانين') : tr('باقي ') + j.left + tr(' أماكن');
           return (
             <button key={j.id} onClick={() => setSel(on ? null : i)} aria-pressed={on}
               style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 18px', borderRadius: 20, border: '2px solid ' + (on ? '#1D4ED8' : '#E5E7EB'), background: on ? '#EFF6FF' : '#FFFFFF', color: '#1B1F2A', textAlign: 'start', width: '100%' }}>
@@ -430,10 +446,9 @@ function Classic() {
       {sel === null
         ? <button className="btn" onClick={() => go('create')}>{tr('أنشئ جمعية جديدة')}</button>
         : <div className="stack" style={{ gap: 10 }}>
-            <button className="btn" onClick={join}>{tr('انضم للجمعية')}</button>
+            <button className="btn" disabled={!live[CLASSIC_LIST[sel].id]} onClick={join}>{live[CLASSIC_LIST[sel].id] ? tr('انضم للجمعية') : <span className="spin" />}</button>
             <button className="link" onClick={() => go('create')}>{tr('أو أنشئ جمعية جديدة')}</button>
           </div>}
-      <p className="note">{tr('بيانات تجريبية')}</p>
     </div>
   );
 }
@@ -532,7 +547,7 @@ function Share({ id }) {
       <TopBar onBack={() => go('my')} />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, paddingTop: 8 }}>
         <BigCheck />
-        <h1 className="h1" style={{ fontSize: 30, textAlign: 'center' }}>{tr('جمعيتك جاهزة')}</h1>
+        <h1 className="h1" style={{ fontSize: 30, textAlign: 'center' }}>{c.mine ? tr('جمعيتك جاهزة') : tr('ادعُ أصحابك')}</h1>
         <p className="sub" style={{ textAlign: 'center' }}>{tr('شارك الرابط مع اللي تبيهم. الأماكن الفاضية يكملها سند.')}</p>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 8px 8px 16px', borderRadius: 18, border: '2px solid #E5E7EB' }}>
@@ -563,7 +578,7 @@ function JoinLink({ arg }) {
   const already = r && r.members.some((m) => m.member_id === myId());
   const local = s.circles.find((c) => c.code === code);
   const full = r && !free.length;
-  const draft = { type: 'classic', amount, size, taken, turn: free[0] || 1, start, year: r ? r.year : 2027, current: r ? r.current : 1, code, remote: !!r };
+  const draft = { type: r ? r.type : 'classic', amount, size, taken, turn: free[0] || 1, start, year: r ? r.year : 2027, current: r ? r.current : 1, code, remote: !!r };
   const go1 = () => {
     if (already && local) { setState({ activeId: local.id }); syncCircle(local); go('my'); return; }
     if (already && r) { const me = r.members.find((m) => m.member_id === myId()); const c = joinCircle({ ...draft, turn: me.turn, members: r.members, mine: r.creator === myId() }); syncCircle(c); go('my'); return; }
@@ -578,7 +593,7 @@ function JoinLink({ arg }) {
         <h1 className="h1" style={{ fontSize: 30, textAlign: 'center' }}>{tr('انعزمت على جمعية')}</h1>
         <p className="sub" style={{ textAlign: 'center' }}>{tr('صاحبك يبيك معه في جمعية على سند.')}</p>
       </div>
-      <Rows items={[[tr('نوع الجمعية'), tr('تقليدية')], [tr('القسط الشهري'), amount + tr(' د.ك')], [tr('عدد الأعضاء'), String(size)], [tr('تبدأ'), mo(start) + ' 2027'], [tr('كل عضو يستلم'), fmt(amount * size) + tr(' د.ك')],
+      <Rows items={[[tr('نوع الجمعية'), typeName(r ? r.type : 'classic')], [tr('القسط الشهري'), amount + tr(' د.ك')], [tr('عدد الأعضاء'), String(size)], [tr('تبدأ'), mo(start) + ' 2027'], [tr('كل عضو يستلم'), fmt(amount * size) + tr(' د.ك')],
         ...(r ? [[tr('الأماكن الفاضية'), free.length + tr(' من ') + size]] : [])]} />
       <div className="spacer" />
       {r === undefined ? <button className="btn" disabled><span className="spin" /></button>
@@ -699,12 +714,12 @@ function statuses(c) {
       const mb = (c.members || []).find((m) => m.turn === i + 1);
       if (!mb) return 'e';
       if (mb.sanad) return 'c';
-      const pd = pays.some((p) => p.member_id === mb.member_id && p.month === c.current);
+      const pd = (autoPays(mb) && isFull(c)) || pays.some((p) => p.member_id === mb.member_id && p.month === c.current);
       return pd ? 'p' : mb.member_id === me ? 'y' : 'w';
     });
   }
   const n = c.size, me = c.turn - 1, paidMe = !!c.paid[c.current];
-  const late = c.type === 'takaful' ? (me + 3) % n : -1;
+  const late = c.type === 'takaful' ? (me + 3) % n : -1; // sample data only
   return Array.from({ length: n }, (_, i) => {
     if (i === me) return paidMe ? 'p' : 'y';
     if (i === late) return 'c';
@@ -764,7 +779,7 @@ function Members({ c }) {
       <span style={{ padding: '12px 16px 6px', fontSize: 16, fontWeight: 700 }}>{tr('الأعضاء')}</span>
       {Array.from({ length: c.size }, (_, i) => {
         const t = i + 1, mb = (c.members || []).find((m) => m.turn === t), mm = monthOf(c, t);
-        const isMe = mb && mb.member_id === me, pd = mb && pays.some((p) => p.member_id === mb.member_id && p.month === c.current);
+        const isMe = mb && mb.member_id === me, pd = mb && (autoPays(mb) || pays.some((p) => p.member_id === mb.member_id && p.month === c.current));
         const name = !mb ? tr('مكان فاضي') : mb.sanad ? tr('مقعد سند') : isMe ? tr('أنت') : (mb.name || tr('عضو'));
         return (
           <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', borderTop: '1px solid #F3F4F6', background: isMe ? '#EFF6FF' : '#fff' }}>
@@ -838,19 +853,19 @@ function My() {
       {waiting && (
         <div className="stack" style={{ gap: 10, padding: '14px 16px', borderRadius: 18, border: '2px solid #FFD23F', background: '#fff' }}>
           <span style={{ fontSize: 15, lineHeight: 1.55 }}>{tr('الجمعية تبدأ لما يكتمل العدد. باقي ') + free.length + (free.length === 1 ? tr(' مكان') : tr(' أماكن')) + '.'}</span>
-          {c.mine && <button className="btn2" style={{ height: 48 }} onClick={fill}>{tr('خل سند يكمل الأماكن الفاضية')}</button>}
+          {(c.mine || c.owner === 'sanad' || c.type === 'takaful') && <button className="btn2" style={{ height: 48 }} onClick={fill}>{tr('خل سند يكمل الأماكن الفاضية')}</button>}
         </div>
       )}
       {c.remote && <Members c={c} />}
-      {c.type === 'takaful' && !finished && (
+      {c.type === 'takaful' && !finished && !c.remote && (
         <button onClick={() => go('reserve')} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '14px 16px', borderRadius: 18, border: '2px solid #FFD23F', background: '#fff', color: '#1B1F2A', textAlign: 'start' }}>
           <Shield c="#B45309" s={24} />
           <span style={{ fontSize: 15, lineHeight: 1.55 }}>{tr('عضو تأخر هذا الشهر. الصندوق الاحتياطي غطّاه، وجمعيتك ماشية بوقتها.')}</span>
         </button>
       )}
-      {c.mine && !finished && waiting && (
+      {!finished && waiting && (
         <button onClick={() => go('share/' + c.id)} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '12px 16px', borderRadius: 18, border: '2px solid #E5E7EB', background: '#fff', color: '#1B1F2A', textAlign: 'start' }}>
-          <span style={{ flexGrow: 1, fontSize: 15 }}>{tr('أنت منشئ الجمعية. ادعُ أصحابك')}</span>
+          <span style={{ flexGrow: 1, fontSize: 15 }}>{c.mine ? tr('أنت منشئ الجمعية. ادعُ أصحابك') : tr('ساعد في تكميل الجمعية. ادعُ أصحابك')}</span>
           <span style={{ fontSize: 15, fontWeight: 700, color: '#1D4ED8' }}>{tr('شارك الرابط')}</span>
         </button>
       )}
@@ -877,7 +892,7 @@ function My() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, height: 58, borderRadius: 18, background: '#F0FDF4', border: '2px solid #BBF7D0', color: '#15803D', fontSize: 18, fontWeight: 700 }}>
             <CheckCircle size={24} /> {tr('تم دفع قسط')} {m.m}
           </div>
-          {(!c.remote || c.mine) && <button className="link" style={{ fontSize: 14, color: '#6B7280', fontWeight: 500 }} onClick={next}>{tr('تجربة: انتقل للشهر التالي')}</button>}
+          {(!c.remote || c.mine || c.owner === 'sanad') && <button className="link" style={{ fontSize: 14, color: '#6B7280', fontWeight: 500 }} onClick={next}>{tr('تجربة: انتقل للشهر التالي')}</button>}
         </div>
       ))}
     </div>

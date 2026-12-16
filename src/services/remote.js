@@ -55,3 +55,19 @@ export async function payMonth(code, month, method, tx) {
 export async function setMonth(code, current) {
   await req('sanad_circles?code=eq.' + encodeURIComponent(code), { method: 'PATCH', body: JSON.stringify({ current }) });
 }
+
+// Ready-made jam'iyas (تكافلية / تقليدية list): find an open shared copy, or open a new one
+// with some verified sample members already in it.
+export async function openPreset(key, def) {
+  const me = myId();
+  const list = await req('sanad_circles?preset=eq.' + key + '&select=code,size,sanad_members(member_id)&order=created_at.desc&limit=6');
+  const ok = (list || []).find((c) => c.sanad_members.length < c.size) ;
+  if (ok) return fetchCircle(ok.code);
+  const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code = 'S';
+  for (let i = 0; i < 5; i++) code += a[Math.floor(Math.random() * a.length)];
+  await req('sanad_circles', { method: 'POST', body: JSON.stringify({ code, amount: def.amount, size: def.size, start: def.start || 0, year: def.year || 2027, creator: 'sanad', type: def.type, preset: key }) });
+  const rows = def.taken.map((t) => ({ code, member_id: 'seed-' + code + '-' + t, turn: t, name: 'عضو ' + (1000 + Math.floor(Math.random() * 9000)) }));
+  if (rows.length) await req('sanad_members', { method: 'POST', body: JSON.stringify(rows) });
+  return fetchCircle(code);
+}
+export const autoPays = (m) => m.sanad || String(m.member_id).startsWith('seed-');

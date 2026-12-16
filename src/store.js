@@ -83,7 +83,7 @@ export async function syncCircle(c) {
     const paid = {};
     r.payments.filter((p) => p.member_id === me).forEach((p) => { paid[p.month] = cur.paid[p.month] || { m: 'knet', tx: '' }; });
     const mine = r.members.find((m) => m.member_id === me);
-    updateCircle(c.id, { current: r.current || 1, members: r.members, rpay: r.payments, paid, mine: r.creator === me, turn: mine ? mine.turn : cur.turn });
+    updateCircle(c.id, { current: r.current || 1, members: r.members, rpay: r.payments, paid, mine: r.creator === me, owner: r.creator, type: r.type || cur.type, turn: mine ? mine.turn : cur.turn });
   } catch (e) { /* offline: keep last known */ }
 }
 export const syncAll = () => Promise.all(getState().circles.filter((c) => c.remote).map(syncCircle));
