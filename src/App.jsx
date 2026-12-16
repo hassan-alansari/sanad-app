@@ -1044,7 +1044,7 @@ function notifList(s) {
   else L.push({ k: 'paid', title: tr('تم استلام قسط ') + m.m, body: c.amount + tr(' د.ك · شكراً لالتزامك'), when: tr('اليوم'), to: 'paid', icon: ICONS.check, bg: '#F0FDF4', iconBg: '#DCFCE7', ink: '#15803D' });
   if (c.type === 'takaful') L.push({ k: 'res', title: tr('الصندوق الاحتياطي غطّى عضو متأخر'), body: tr('جمعيتك ماشية بوقتها، وما يأثر على دورك.'), when: tr('أمس'), to: 'reserve', icon: ICONS.shield, bg: '#FFF6D6', iconBg: '#FFD23F', ink: '#1B1F2A' });
   if (prev) L.push({ k: 'prev', title: tr('تم استلام قسط ') + prev.m, body: c.amount + tr(' د.ك · شكراً لالتزامك'), when: '18 ' + prev.m, to: 'paid', icon: ICONS.check, bg: '#F0FDF4', iconBg: '#DCFCE7', ink: '#15803D' });
-  L.push({ k: 'turn', title: c.current >= c.turn ? tr('وصلك دورك!') : tr('دورك بالاستلام في ') + mt.m, body: (c.current >= c.turn ? tr('تحوّل ') : tr('بيوصلك ')) + fmt(payoutOf(c, c.turn)) + tr(' د.ك تلقائياً في حسابك.'), when: c.current >= c.turn ? tr('اليوم') : '2 ' + monthOf(c, 1).m, to: 'payout', icon: ICONS.gift, bg: '#F9FAFB', iconBg: '#E5E7EB', ink: '#1B1F2A' });
+  L.push({ k: 'turn', title: c.current >= c.turn ? tr('وصلك دورك!') : tr('دورك بالاستلام في ') + mt.m, body: (c.current >= c.turn ? tr('تحوّل ') : tr('بيوصلك ')) + fmt(payoutOf(c, c.turn)) + tr(' د.ك تلقائياً في حسابك.'), when: c.current >= c.turn ? tr('اليوم') : '1 ' + mt.m + ' ' + mt.y, to: 'payout', icon: ICONS.gift, bg: '#F9FAFB', iconBg: '#E5E7EB', ink: '#1B1F2A' });
   return L;
 }
 
