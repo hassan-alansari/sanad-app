@@ -54,7 +54,7 @@ export function useStore() {
 }
 
 export const isVerified = (s) => s.verified.phone && s.verified.id && s.verified.ci;
-export const active = (s) => s.circles.find((c) => c.id === s.activeId) || s.circles[s.circles.length - 1] || null;
+export const active = (s) => s.circles.find((c) => c.id === s.activeId) || [...s.circles].reverse().find((c) => c.current <= c.size) || s.circles[s.circles.length - 1] || null;
 export const monthOf = (c, n) => { const i = c.start + n - 1; return { m: mo(i), y: c.year + Math.floor(i / 12) }; };
 export const typeName = (t) => tr(t === 'takaful' ? 'تكافلية' : 'تقليدية');
 export const shownName = (s) => (s.showNick && s.nick.trim() ? s.nick.trim() : tr('عضو ') + s.memberNo);

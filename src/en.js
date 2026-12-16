@@ -120,5 +120,8 @@ export const EN = {
 'دُفع تلقائياً: قسط':'Auto-paid:',
 'تم دفع قسطك تلقائياً':'Your installment was paid automatically',
 ' د.ك · قسط ':' KD · installment for ',
+'سجل الجمعيات':'Jamiya history',
+'استلمت':'You received',
+'خلصت':'Finished',
 };
 export const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

@@ -839,7 +839,7 @@ function My() {
       </div>
       {s.circles.length > 0 && (
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -24px', padding: '0 24px' }}>
-          {s.circles.map((x, i) => {
+          {s.circles.filter((x) => x.current <= x.size || x.id === c.id).map((x, i) => {
             const on = x.id === c.id;
             return <button key={x.id} onClick={() => setState({ activeId: x.id })} style={{ flexShrink: 0, height: 36, padding: '0 14px', borderRadius: 999, border: '2px solid ' + (on ? '#1D4ED8' : '#E5E7EB'), background: on ? '#1D4ED8' : '#fff', color: on ? '#fff' : '#1B1F2A', fontSize: 14, fontWeight: 700 }}>{typeName(x.type)} · {x.amount} {tr('د.ك')}</button>;
           })}
@@ -1068,6 +1068,24 @@ function Notifications() {
           </button>
         ))}
       </div>
+      {s.circles.some((x) => x.current > x.size) && (
+        <div className="stack" style={{ gap: 10 }}>
+          <span style={{ fontSize: 19, fontWeight: 700, marginTop: 6 }}>{tr('سجل الجمعيات')}</span>
+          {s.circles.filter((x) => x.current > x.size).reverse().map((x) => {
+            const a = monthOf(x, 1), z = monthOf(x, x.size), t = monthOf(x, x.turn);
+            return (
+              <button key={x.id} onClick={() => { setState({ activeId: x.id }); go('my'); }} style={{ display: 'flex', gap: 14, alignItems: 'center', padding: 16, borderRadius: 20, border: '2px solid #E5E7EB', background: '#fff', color: '#1B1F2A', textAlign: 'start', width: '100%' }}>
+                <CheckCircle size={32} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flexGrow: 1 }}>
+                  <span style={{ fontSize: 16, fontWeight: 700 }}>{typeName(x.type)} · {x.amount} {tr('د.ك')} · {x.size} {x.size > 10 ? tr('عضو') : tr('أعضاء')}</span>
+                  <span style={{ fontSize: 14, color: '#4B5563' }}>{tr('استلمت')} {fmt(payoutOf(x, x.turn))} {tr('د.ك')} · {tr('الدور')} {x.turn} ({t.m} {t.y})</span>
+                  <span style={{ fontSize: 13, color: '#6B7280' }}>{a.m} {a.y} – {z.m} {z.y} · {tr('خلصت')}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
       {L.length > 0 && <p className="note">{tr('بيانات تجريبية')}</p>}
     </div>
   );
