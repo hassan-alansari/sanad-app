@@ -1041,7 +1041,7 @@ function notifList(s) {
   if (!c || c.current > c.size) return [];
   const m = monthOf(c, c.current), mt = monthOf(c, c.turn), prev = c.current > 1 ? monthOf(c, c.current - 1) : null;
   const L = [];
-  if (!isFull(c)) L.push({ k: 'wait', title: tr('جمعيتك بانتظار تكتمل'), body: tr('باقي ') + (c.size - (c.members || []).length) + tr(' أماكن') + ' · ' + tr('شارك الرابط'), when: tr('اليوم'), to: 'share/' + c.id, icon: ICONS.bell, bg: '#FFF6D6', iconBg: '#FFD23F', ink: '#1B1F2A' });
+  if (!isFull(c)) L.push({ k: 'wait', title: tr('جمعيتك بانتظار تكتمل'), body: ((c.size - (c.members || []).length) === 1 ? tr('باقي مكان واحد') : tr('باقي ') + (c.size - (c.members || []).length) + tr(' أماكن')) + ' · ' + tr('شارك الرابط'), when: tr('اليوم'), to: 'share/' + c.id, icon: ICONS.bell, bg: '#FFF6D6', iconBg: '#FFD23F', ink: '#1B1F2A' });
   else if (!c.paid[c.current]) L.push({ k: 'due', title: tr('قسط ') + m.m + tr(' مستحق بعد 3 أيام'), body: c.amount + tr(' د.ك · آخر موعد 20 ') + m.m, when: tr('اليوم'), to: 'notif', icon: ICONS.bell, bg: '#EFF6FF', iconBg: '#DBEAFE', ink: '#1D4ED8' });
   else L.push({ k: 'paid', title: tr('تم استلام قسط ') + m.m, body: c.amount + tr(' د.ك · شكراً لالتزامك'), when: tr('اليوم'), to: 'paid', icon: ICONS.check, bg: '#F0FDF4', iconBg: '#DCFCE7', ink: '#15803D' });
   if (c.type === 'takaful' && !c.remote) L.push({ k: 'res', title: tr('الصندوق الاحتياطي غطّى عضو متأخر'), body: tr('جمعيتك ماشية بوقتها، وما يأثر على دورك.'), when: tr('أمس'), to: 'reserve', icon: ICONS.shield, bg: '#FFF6D6', iconBg: '#FFD23F', ink: '#1B1F2A' });
