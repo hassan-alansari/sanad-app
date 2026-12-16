@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   useStore, getState, setState, resetAll, isVerified, active, monthOf, typeName, shownName, fmt,
-  TAKAFUL, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull, payoutOf,
+  TAKAFUL, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull, payoutOf, gainOf,
 } from './store.js';
 import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, setMonth, myId, openPreset, autoPays } from './services/remote.js';
 import { go, useNav } from './nav.js';
@@ -382,7 +382,7 @@ function Choose() {
                 );
               })}
             </div>
-            <span style={{ fontSize: 15, color: '#4B5563' }}>{tr('الدور')} {turn}: {tr('تستلم في')} {mo(turn - 1)} 2027</span>
+            <span style={{ fontSize: 15, color: '#4B5563' }}>{tr('الدور')} {turn}: {tr('تستلم في')} {mo(turn - 1)} 2027 · <Gain c={{ ...TAKAFUL, type: 'takaful' }} turn={turn} /> {tr('عن مجموع أقساطك')}</span>
           </div>
         </div>
       ) : (
@@ -452,6 +452,11 @@ function Classic() {
           </div>}
     </div>
   );
+}
+
+function Gain({ c, turn }) {
+  const g = gainOf(c, turn), up = g >= 0;
+  return <span dir="ltr" style={{ fontWeight: 700, color: up ? '#15803D' : '#B91C1C' }}>{(up ? '+' : '−') + Math.abs(g).toFixed(1) + '%'}</span>;
 }
 
 function Chips({ opts, value, other, fmtL, onPick, onOther }) {
@@ -636,7 +641,7 @@ function TurnPick() {
             );
           })}
         </div>
-        <span style={{ fontSize: 15, color: '#4B5563' }}>{tr('الدور')} {d.turn}: {tr('تستلم في')} {m.m} {m.y}</span>
+        <span style={{ fontSize: 15, color: '#4B5563' }}>{tr('الدور')} {d.turn}: {tr('تستلم في')} {m.m} {m.y}{d.type === 'takaful' && <> · <Gain c={d} turn={d.turn} /> {tr('عن مجموع أقساطك')}</>}</span>
         <span style={{ fontSize: 13, color: '#6B7280' }}>{tr('الأدوار الرمادية محجوزة لأعضاء ثانيين.')}</span>
       </div>
       <div className="spacer" />
@@ -695,6 +700,7 @@ function Confirm() {
         [tr('المدة'), d.size + (d.size > 10 ? tr(' شهر') : tr(' أشهر'))],
         [tr('دورك بالاستلام'), tr('الشهر ') + d.turn + ' · ' + m.m + ' ' + m.y],
         [tr('تستلم'), fmt(payoutOf(d, d.turn)) + tr(' د.ك')],
+        ...(d.type === 'takaful' ? [[tr('مجموع أقساطك'), fmt(d.amount * d.size) + tr(' د.ك')], [tr('الفايدة لك'), <Gain c={d} turn={d.turn} />]] : []),
       ]} />
       <div className="spacer" />
       <div className="stack" style={{ gap: 14 }}>

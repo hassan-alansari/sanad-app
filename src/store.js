@@ -103,3 +103,4 @@ export const payoutOf = (c, turn) => {
   if (c.type !== 'takaful') return pot;
   return Math.round(pot + (turn - (c.size + 1) / 2) * pot * 0.01);
 };
+export const gainOf = (c, turn) => { const pot = c.amount * c.size; return ((payoutOf(c, turn) - pot) / pot) * 100; };
