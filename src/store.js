@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { EN, MONTHS_EN } from './en.js';
-import { fetchCircle, myId } from './services/remote.js';
+import { fetchCircle, myId, setMyName } from './services/remote.js';
 
 const KEY = 'sanad.v1';
 export const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -88,6 +88,9 @@ export async function syncCircle(c) {
     const paid = {};
     r.payments.filter((p) => p.member_id === me).forEach((p) => { paid[p.month] = cur.paid[p.month] || { m: 'knet', tx: '' }; });
     const mine = r.members.find((m) => m.member_id === me);
+    // keep my nickname (or anonymous number) up to date for the other members
+    const st = getState(), want = st.showNick && st.nick.trim() ? st.nick.trim() : 'عضو ' + st.memberNo;
+    if (mine && mine.name !== want) { setMyName(want).catch(() => {}); mine.name = want; }
     updateCircle(c.id, { current: r.current || 1, members: r.members, rpay: r.payments, paid, mine: r.creator === me, owner: r.creator, type: r.type || cur.type, turn: mine ? mine.turn : cur.turn });
   } catch (e) { /* offline: keep last known */ }
 }

@@ -71,3 +71,6 @@ export async function openPreset(key, def) {
   return fetchCircle(code);
 }
 export const autoPays = (m) => m.sanad || String(m.member_id).startsWith('seed-');
+export async function setMyName(name) {
+  await req('sanad_members?member_id=eq.' + encodeURIComponent(myId()), { method: 'PATCH', body: JSON.stringify({ name }) });
+}
