@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   useStore, getState, setState, resetAll, isVerified, active, monthOf, typeName, shownName, fmt,
-  TAKAFUL, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull, payoutOf, gainOf,
+  TAKAFUL, TAKAFUL_LIST, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull, payoutOf, gainOf,
 } from './store.js';
 import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, setMonth, myId, openPreset, autoPays } from './services/remote.js';
 import { go, useNav } from './nav.js';
@@ -341,12 +341,6 @@ function Choose() {
   const tk = type === 'takaful';
   const pick = (t) => setType(t);
   const s = useStore();
-  const [r, setR] = useState(null);
-  useEffect(() => { let on = true; openPreset('takaful', { ...TAKAFUL, type: 'takaful' }).then((x) => on && setR(x)).catch(() => {}); return () => { on = false; }; }, []);
-  const tTaken = r ? r.members.map((m) => m.turn) : TAKAFUL.taken;
-  const mineIn = r && s.circles.find((c) => c.code === r.code);
-  const tc = { start: r ? r.start : 0, year: r ? r.year : 2027 };
-  useEffect(() => { if (tTaken.includes(turn)) { const f = Array.from({ length: TAKAFUL.size }, (_, i) => i + 1).find((n) => !tTaken.includes(n)); f && setTurn(f); } }, [r]);
   return (
     <div className="screen" style={{ gap: 22 }}>
       <TopBar onBack={() => go(s.circles.length ? 'my' : 'verify')} label={s.circles.length ? '' : tr('الخطوة 2 من 2')} />
@@ -359,32 +353,16 @@ function Choose() {
           ))}
         </div>
         <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: '#4B5563', minHeight: 48 }}>
-          {tk ? tr('القسط نفسه للكل. كل ما تأخر دورك، زاد المبلغ اللي تستلمه. ولو تأخر أحد، الصندوق الاحتياطي يغطيه.') : tr('جمعية عادية بين أعضاء موثّقين، كل واحد يستلم بدوره.')}
+          {tk ? tr('جمعية محمية، وكل ما صبرت أكثر استلمت أكثر.') : tr('جمعية عادية بين أعضاء موثّقين، كل واحد يستلم بدوره.')}
         </p>
       </div>
       {tk ? (
-        <div className="stack" style={{ gap: 22 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 20px', borderRadius: 20, background: '#FFF6D6' }}>
-            <div className="stack"><span style={{ fontSize: 14, color: '#4B5563' }}>{tr('القسط الشهري')}</span><span style={{ fontSize: 24, fontWeight: 700 }}>{TAKAFUL.amount} {tr('د.ك')}</span></div>
-            <div className="stack" style={{ alignItems: 'flex-end' }}><span style={{ fontSize: 14, color: '#4B5563' }}>{tr('تستلم مرة وحدة')}</span><span style={{ fontSize: 24, fontWeight: 700 }}>{fmt(payoutOf({ ...TAKAFUL, type: 'takaful' }, turn))} {tr('د.ك')}</span></div>
-          </div>
-          <div className="stack" style={{ gap: 12 }}>
-            <span style={{ fontSize: 19, fontWeight: 700 }}>{tr('اختر دورك')}</span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8 }}>
-              {Array.from({ length: TAKAFUL.size }, (_, i) => {
-                const n = i + 1, taken = tTaken.includes(n), sel = turn === n;
-                return (
-                  <button key={n} disabled={taken} onClick={() => setTurn(n)} aria-label={tr('الدور ') + n + (taken ? tr(' محجوز') : '')} aria-pressed={sel}
-                    style={{ height: 60, borderRadius: 14, border: '2px solid ' + (sel ? '#1D4ED8' : taken ? '#F3F4F6' : '#E5E7EB'), background: sel ? '#1D4ED8' : taken ? '#F3F4F6' : '#FFFFFF', color: sel ? '#FFFFFF' : taken ? '#9CA3AF' : '#1B1F2A', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
-                    <span style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.2 }}>{n}</span>
-                    <span style={{ fontSize: 11, lineHeight: 1.2 }}>{monthOf(tc, n).m}</span>
-                    <span style={{ fontSize: 10, lineHeight: 1.2, fontWeight: 700 }}>{fmt(payoutOf({ ...TAKAFUL, type: 'takaful' }, n))}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <span style={{ fontSize: 15, color: '#4B5563' }}>{tr('الدور')} {turn}: {tr('تستلم في')} {monthOf(tc, turn).m} {monthOf(tc, turn).y} · {tr('مكافأة الانتظار')}: <Gain c={{ ...TAKAFUL, type: 'takaful' }} turn={turn} /></span>
-          </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: 20, borderRadius: 20, background: '#FFF6D6' }}>
+          <span style={{ fontSize: 18, fontWeight: 700 }}>{tr('في الجمعيات التكافلية:')}</span>
+          <span style={{ fontSize: 16, lineHeight: 1.6 }}>{tr('• القسط نفسه لكل الأعضاء')}</span>
+          <span style={{ fontSize: 16, lineHeight: 1.6 }}>{tr('• كل ما تأخر دورك، زادت مكافأة الانتظار')}</span>
+          <span style={{ fontSize: 16, lineHeight: 1.6 }}>{tr('• الصندوق الاحتياطي يغطي أي عضو يتأخر')}</span>
+          <span style={{ fontSize: 16, lineHeight: 1.6 }}>{tr('• تنضم لجمعية مفتوحة أو تنشئ جمعيتك وتشارك رابطها')}</span>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: 20, borderRadius: 20, background: '#FFF6D6' }}>
@@ -395,34 +373,34 @@ function Choose() {
       )}
       <div className="spacer" />
       {tk
-        ? (mineIn ? <button className="btn" onClick={() => { setState({ activeId: mineIn.id }); go('my'); }}>{tr('أنت عضو فيها · روح لجمعيتي')}</button>
-          : <button className="btn" disabled={!r} onClick={() => { setState({ draft: { type: 'takaful', amount: TAKAFUL.amount, size: TAKAFUL.size, taken: tTaken, turn, start: r.start, year: r.year, current: r.current, code: r.code, remote: true } }); go('confirm'); }}>{r ? tr('انضم للجمعية') : <span className="spin" />}</button>)
+        ? <button className="btn" onClick={() => go('takaful')}>{tr('شوف الجمعيات التكافلية')}</button>
         : <button className="btn" onClick={() => go('classic')}>{tr('شوف الجمعيات التقليدية')}</button>}
     </div>
   );
 }
 
-function Classic() {
+function Classic({ t = 'classic' }) {
+  const LIST = t === 'takaful' ? TAKAFUL_LIST : CLASSIC_LIST;
   const [sel, setSel] = useState(null);
   const s = useStore();
   const [live, setLive] = useState({});
-  useEffect(() => { let on = true; CLASSIC_LIST.forEach((j) => openPreset(j.id, { ...j, type: 'classic' }).then((x) => on && x && setLive((L) => ({ ...L, [j.id]: x }))).catch(() => {})); return () => { on = false; }; }, []);
+  useEffect(() => { let on = true; LIST.forEach((j) => openPreset(j.id, { ...j, type: t }).then((x) => on && x && setLive((L) => ({ ...L, [j.id]: x }))).catch(() => {})); return () => { on = false; }; }, []);
   const join = () => {
-    const j = CLASSIC_LIST[sel], r = live[j.id];
+    const j = LIST[sel], r = live[j.id];
     if (!r) return;
     const mineIn = s.circles.find((c) => c.code === r.code);
     if (mineIn) { setState({ activeId: mineIn.id }); go('my'); return; }
     const taken = r.members.map((m) => m.turn);
     const free = Array.from({ length: j.size }, (_, k) => k + 1).filter((n) => !taken.includes(n));
-    setState({ draft: { type: 'classic', amount: j.amount, size: j.size, taken, turn: free[0], start: r.start, year: r.year, current: r.current, code: r.code, remote: true } });
+    setState({ draft: { type: t, amount: j.amount, size: j.size, taken, turn: free[0], start: r.start, year: r.year, current: r.current, code: r.code, remote: true } });
     go('turn');
   };
   return (
     <div className="screen">
       <TopBar onBack={() => go('choose')} />
-      <Title sub={tr('اختر جمعية تنضم لها، أو أنشئ جمعيتك.')}>{tr('الجمعيات التقليدية')}</Title>
+      <Title sub={tr('اختر جمعية تنضم لها، أو أنشئ جمعيتك.')}>{t === 'takaful' ? tr('الجمعيات التكافلية') : tr('الجمعيات التقليدية')}</Title>
       <div className="stack" style={{ gap: 12 }}>
-        {CLASSIC_LIST.map((j0, i) => {
+        {LIST.map((j0, i) => {
           let j = j0;
           const on = sel === i;
           const lv = live[j.id] ? j.size - live[j.id].members.length : j.left;
@@ -434,11 +412,11 @@ function Classic() {
               <CheckCircle size={24} fill={on ? '#1D4ED8' : '#FFFFFF'} ring={on ? '#1D4ED8' : '#D1D5DB'} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flexGrow: 1 }}>
                 <span style={{ fontSize: 20, fontWeight: 700 }}>{j.amount} {tr('د.ك شهرياً')}</span>
-                <span style={{ fontSize: 14, color: '#4B5563' }}>{j.size} {j.size > 10 ? tr('عضو') : tr('أعضاء')} · {left} · {tr('تبدأ')} {mo(j.start)}</span>
+                <span style={{ fontSize: 14, color: '#4B5563' }}>{j.size} {j.size > 10 ? tr('عضو') : tr('أعضاء')} · {left} · {tr('تبدأ')} {monthOf({ start: live[j.id] ? live[j.id].start : j.start, year: 2027 }, 1).m}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
-                <span style={{ fontSize: 14, color: '#4B5563' }}>{tr('تستلم')}</span>
-                <span style={{ fontSize: 18, fontWeight: 700, color: '#1D4ED8', whiteSpace: 'nowrap' }}>{fmt(j.amount * j.size)} {tr('د.ك')}</span>
+                <span style={{ fontSize: 14, color: '#4B5563' }}>{t === 'takaful' ? tr('تستلم حتى') : tr('تستلم')}</span>
+                <span style={{ fontSize: 18, fontWeight: 700, color: '#1D4ED8', whiteSpace: 'nowrap' }}>{fmt(payoutOf({ ...j, type: t }, j.size))} {tr('د.ك')}</span>
               </div>
             </button>
           );
@@ -446,10 +424,10 @@ function Classic() {
       </div>
       <div className="spacer" />
       {sel === null
-        ? <button className="btn" onClick={() => go('create')}>{tr('أنشئ جمعية جديدة')}</button>
+        ? <button className="btn" onClick={() => go('create/' + t)}>{tr('أنشئ جمعية جديدة')}</button>
         : <div className="stack" style={{ gap: 10 }}>
-            <button className="btn" disabled={!live[CLASSIC_LIST[sel].id]} onClick={join}>{live[CLASSIC_LIST[sel].id] ? tr('انضم للجمعية') : <span className="spin" />}</button>
-            <button className="link" onClick={() => go('create')}>{tr('أو أنشئ جمعية جديدة')}</button>
+            <button className="btn" disabled={!live[LIST[sel].id]} onClick={join}>{live[LIST[sel].id] ? tr('انضم للجمعية') : <span className="spin" />}</button>
+            <button className="link" onClick={() => go('create/' + t)}>{tr('أو أنشئ جمعية جديدة')}</button>
           </div>}
     </div>
   );
@@ -484,7 +462,8 @@ function OtherBox({ id, label, unit, value, onChange, refEl }) {
   );
 }
 
-function Create() {
+function Create({ t }) {
+  t = t === 'takaful' ? 'takaful' : 'classic';
   const s = useStore();
   const [amount, setAmount] = useState(100), [size, setSize] = useState(10);
   const [aO, setAO] = useState(false), [sO, setSO] = useState(false);
@@ -498,7 +477,7 @@ function Create() {
   const [busy, setBusy] = useState(false);
   const create = async () => {
     setBusy(true);
-    const code = makeCode(), d = { type: 'classic', amount, size, turn: 1, start: 0, year: 2027, current: 1, mine: true, code };
+    const code = makeCode(), d = { type: t, amount, size, turn: 1, start: 0, year: 2027, current: 1, mine: true, code };
     try {
       await createCircle(d, shownName(getState()));
       const c = joinCircle({ ...d, remote: true, members: [{ member_id: myId(), turn: 1, name: shownName(getState()), sanad: false }] });
@@ -511,7 +490,7 @@ function Create() {
   return (
     <div className="screen">
       <TopBar onBack={() => go('classic')} />
-      <Title sub={tr('اختر القسط وعدد الأعضاء، أو اكتب اللي يناسبك.')}>{tr('جمعية جديدة')}</Title>
+      <Title sub={tr('اختر القسط وعدد الأعضاء، أو اكتب اللي يناسبك.')}>{t === 'takaful' ? tr('جمعية تكافلية جديدة') : tr('جمعية جديدة')}</Title>
       <div className="stack" style={{ gap: 10 }}>
         <span style={{ fontSize: 16, fontWeight: 700 }}>{tr('القسط الشهري')}</span>
         <Chips opts={[50, 100, 200]} value={amount} other={aO} fmtL={(o) => o + tr(' د.ك')} onPick={(o) => { setAmount(o); setAO(false); }} onOther={() => setAO(true)} />
@@ -524,7 +503,7 @@ function Create() {
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderRadius: 20, background: '#FFF6D6' }}>
         <div className="stack"><span style={{ fontSize: 14, color: '#4B5563' }}>{tr('المدة')}</span><span style={{ fontSize: 22, fontWeight: 700 }}>{size}{tr(' شهر')}</span></div>
-        <div className="stack" style={{ alignItems: 'flex-end' }}><span style={{ fontSize: 14, color: '#4B5563' }}>{tr('كل عضو يستلم')}</span><span style={{ fontSize: 22, fontWeight: 700 }}>{fmt(amount * size)} {tr('د.ك')}</span></div>
+        <div className="stack" style={{ alignItems: 'flex-end' }}><span style={{ fontSize: 14, color: '#4B5563' }}>{t === 'takaful' ? tr('الاستلام من الدور الأول للأخير') : tr('كل عضو يستلم')}</span><span dir="ltr" style={{ fontSize: t === 'takaful' ? 18 : 22, fontWeight: 700 }}>{t === 'takaful' ? fmt(payoutOf({ type: t, amount, size }, 1)) + ' → ' + fmt(payoutOf({ type: t, amount, size }, size)) : fmt(amount * size)} {tr('د.ك')}</span></div>
       </div>
       {err && <p className="err">{err}</p>}
       <div className="spacer" />
@@ -600,7 +579,7 @@ function JoinLink({ arg }) {
         <h1 className="h1" style={{ fontSize: 30, textAlign: 'center' }}>{tr('انعزمت على جمعية')}</h1>
         <p className="sub" style={{ textAlign: 'center' }}>{tr('صاحبك يبيك معه في جمعية على سند.')}</p>
       </div>
-      <Rows items={[[tr('نوع الجمعية'), typeName(r ? r.type : 'classic')], [tr('القسط الشهري'), amount + tr(' د.ك')], [tr('عدد الأعضاء'), String(size)], [tr('تبدأ'), monthOf({ start, year: r ? r.year : 2027 }, 1).m + ' ' + monthOf({ start, year: r ? r.year : 2027 }, 1).y], [tr('كل عضو يستلم'), fmt(amount * size) + tr(' د.ك')],
+      <Rows items={[[tr('نوع الجمعية'), typeName(r ? r.type : 'classic')], [tr('القسط الشهري'), amount + tr(' د.ك')], [tr('عدد الأعضاء'), String(size)], [tr('تبدأ'), monthOf({ start, year: r ? r.year : 2027 }, 1).m + ' ' + monthOf({ start, year: r ? r.year : 2027 }, 1).y], [r && r.type === 'takaful' ? tr('الاستلام من الدور الأول للأخير') : tr('كل عضو يستلم'), r && r.type === 'takaful' ? <span dir="ltr">{fmt(payoutOf({ type: 'takaful', amount, size }, 1)) + ' → ' + fmt(payoutOf({ type: 'takaful', amount, size }, size)) + ' ' + tr('د.ك')}</span> : fmt(amount * size) + tr(' د.ك')],
         ...(r ? [[tr('الأماكن الفاضية'), free.length + tr(' من ') + size]] : [])]} />
       <div className="spacer" />
       {r === undefined ? <button className="btn" disabled><span className="spin" /></button>
@@ -1208,7 +1187,7 @@ export default function App() {
 
   const screens = {
     '': <Main />, login: <Login />, verify: <Verify />, phone: <Phone />, code: <PhoneCode />, hawiyati: <Hawiyati />, cinet: <CiNet />,
-    choose: <Choose />, classic: <Classic />, create: <Create />, share: <Share id={arg} />, j: <JoinLink arg={arg} />,
+    choose: <Choose />, classic: <Classic />, takaful: <Classic t="takaful" />, create: <Create t={arg} />, share: <Share id={arg} />, j: <JoinLink arg={arg} />,
     confirm: <Confirm />, turn: <TurnPick />, my: <My />, pay: <Pay />, paid: <PaySuccess />, reserve: <Reserve />, payout: <Payout />,
     notifs: <Notifications />, notif: <NotifDetail />, profile: <Profile />,
   };

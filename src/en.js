@@ -101,5 +101,16 @@ export const EN = {
 'مجموع أقساطك':'Total you pay in',
 'مكافأة الانتظار':'Waiting reward',
 'جمعيتك بانتظار تكتمل':'Your jamiya is waiting to fill up',
+'في الجمعيات التكافلية:':'In takaful jamiyas:',
+'• القسط نفسه لكل الأعضاء':'• Everyone pays the same installment',
+'• كل ما تأخر دورك، زادت مكافأة الانتظار':'• The later your turn, the bigger your waiting reward',
+'• الصندوق الاحتياطي يغطي أي عضو يتأخر':'• The reserve fund covers any late member',
+'• تنضم لجمعية مفتوحة أو تنشئ جمعيتك وتشارك رابطها':'• Join an open jamiya, or create your own and share its link',
+'شوف الجمعيات التكافلية':'See takaful jamiyas',
+'الجمعيات التكافلية':'Takaful jamiyas',
+'تستلم حتى':'Receive up to',
+'جمعية تكافلية جديدة':'New takaful jamiya',
+'الاستلام من الدور الأول للأخير':'Payout, first to last turn',
+'جمعية محمية، وكل ما صبرت أكثر استلمت أكثر.':'A protected jamiya: the longer you wait, the more you receive.',
 };
 export const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

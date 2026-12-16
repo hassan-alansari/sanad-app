@@ -32,9 +32,9 @@ export async function fetchCircle(code) {
   return { ...c[0], members: m || [], payments: p || [] };
 }
 
-export async function createCircle({ code, amount, size, start, year }, name) {
+export async function createCircle({ code, amount, size, start, year, type }, name) {
   const creator = myId();
-  await req('sanad_circles', { method: 'POST', body: JSON.stringify({ code, amount, size, start, year, creator }) });
+  await req('sanad_circles', { method: 'POST', body: JSON.stringify({ code, amount, size, start, year, creator, type: type || 'classic' }) });
   await joinTurn(code, 1, name);
 }
 

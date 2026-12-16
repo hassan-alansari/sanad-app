@@ -12,6 +12,11 @@ export function setLang(l) { lang = l; try { localStorage.setItem('sanad.lang', 
 export const fmt = (n) => Number(n).toLocaleString('en-US');
 
 export const TAKAFUL = { type: 'takaful', amount: 100, size: 10, start: 0, year: 2027, taken: [1, 2, 4, 9] };
+export const TAKAFUL_LIST = [
+  { id: 'takaful', amount: 100, size: 10, left: 6, start: 0, taken: [1, 2, 4, 9] },
+  { id: 't2', amount: 50, size: 6, left: 4, start: 1, taken: [2, 5] },
+  { id: 't3', amount: 200, size: 12, left: 7, start: 0, taken: [1, 3, 7, 10, 11] },
+];
 export const CLASSIC_LIST = [
   { id: 'c1', amount: 100, size: 10, left: 6, start: 0, taken: [1, 3, 4, 8] },
   { id: 'c2', amount: 200, size: 6, left: 2, start: 1, taken: [1, 2, 4, 5] },
