@@ -99,6 +99,6 @@ export const EN = {
 'القسط نفسه للكل. كل ما تأخر دورك، زاد المبلغ اللي تستلمه. ولو تأخر أحد، الصندوق الاحتياطي يغطيه.':'Everyone pays the same. The later your turn, the more you receive. If someone is late, the reserve fund covers them.',
 'عن مجموع أقساطك':'vs. what you pay in',
 'مجموع أقساطك':'Total you pay in',
-'الفايدة لك':'Your gain',
+'مكافأة الانتظار':'Waiting reward',
 };
 export const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

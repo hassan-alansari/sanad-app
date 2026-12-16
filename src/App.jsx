@@ -382,7 +382,7 @@ function Choose() {
                 );
               })}
             </div>
-            <span style={{ fontSize: 15, color: '#4B5563' }}>{tr('الدور')} {turn}: {tr('تستلم في')} {mo(turn - 1)} 2027 · <Gain c={{ ...TAKAFUL, type: 'takaful' }} turn={turn} /> {tr('عن مجموع أقساطك')}</span>
+            <span style={{ fontSize: 15, color: '#4B5563' }}>{tr('الدور')} {turn}: {tr('تستلم في')} {mo(turn - 1)} 2027 · {tr('مكافأة الانتظار')}: <Gain c={{ ...TAKAFUL, type: 'takaful' }} turn={turn} /></span>
           </div>
         </div>
       ) : (
@@ -641,7 +641,7 @@ function TurnPick() {
             );
           })}
         </div>
-        <span style={{ fontSize: 15, color: '#4B5563' }}>{tr('الدور')} {d.turn}: {tr('تستلم في')} {m.m} {m.y}{d.type === 'takaful' && <> · <Gain c={d} turn={d.turn} /> {tr('عن مجموع أقساطك')}</>}</span>
+        <span style={{ fontSize: 15, color: '#4B5563' }}>{tr('الدور')} {d.turn}: {tr('تستلم في')} {m.m} {m.y}{d.type === 'takaful' && <> · {tr('مكافأة الانتظار')}: <Gain c={d} turn={d.turn} /></>}</span>
         <span style={{ fontSize: 13, color: '#6B7280' }}>{tr('الأدوار الرمادية محجوزة لأعضاء ثانيين.')}</span>
       </div>
       <div className="spacer" />
@@ -700,7 +700,7 @@ function Confirm() {
         [tr('المدة'), d.size + (d.size > 10 ? tr(' شهر') : tr(' أشهر'))],
         [tr('دورك بالاستلام'), tr('الشهر ') + d.turn + ' · ' + m.m + ' ' + m.y],
         [tr('تستلم'), fmt(payoutOf(d, d.turn)) + tr(' د.ك')],
-        ...(d.type === 'takaful' ? [[tr('مجموع أقساطك'), fmt(d.amount * d.size) + tr(' د.ك')], [tr('الفايدة لك'), <Gain c={d} turn={d.turn} />]] : []),
+        ...(d.type === 'takaful' ? [[tr('مجموع أقساطك'), fmt(d.amount * d.size) + tr(' د.ك')], [tr('مكافأة الانتظار'), <Gain c={d} turn={d.turn} />]] : []),
       ]} />
       <div className="spacer" />
       <div className="stack" style={{ gap: 14 }}>
