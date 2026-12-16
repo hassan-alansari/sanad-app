@@ -25,6 +25,11 @@ const fresh = () => ({
 });
 
 let state = load();
+// v2: jam'iyas are shared online now; drop old device-only ones so every jamiya shown is real
+if (state.circles.some((c) => !c.remote)) {
+  state = { ...state, circles: state.circles.filter((c) => c.remote), activeId: null, payments: state.payments.filter((p) => state.circles.some((c) => c.remote && c.id === p.c)) };
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
 const subs = new Set();
 function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.verified) return { ...fresh(), ...s }; } catch (e) {}
