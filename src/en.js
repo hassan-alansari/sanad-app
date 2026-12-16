@@ -94,5 +94,7 @@ export const EN = {
 'ساعد في تكميل الجمعية. ادعُ أصحابك':'Help complete this jamiya. Invite your friends',
 'ادعُ أصحابك':'Invite your friends',
 'باقي مكان واحد':'1 spot left',
+'الجمعية تبدأ لما يكتمل العدد. أو خل سند يكمل الأماكن الفاضية الحين.':'The jamiya starts once it is full, or let Sanad fill the open spots now.',
+'كمّلها مع سند':'Complete it with Sanad',
 };
 export const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

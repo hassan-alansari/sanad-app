@@ -780,7 +780,7 @@ function Members({ c }) {
       {Array.from({ length: c.size }, (_, i) => {
         const t = i + 1, mb = (c.members || []).find((m) => m.turn === t), mm = monthOf(c, t);
         const isMe = mb && mb.member_id === me, pd = mb && (autoPays(mb) || pays.some((p) => p.member_id === mb.member_id && p.month === c.current));
-        const name = !mb ? tr('مكان فاضي') : mb.sanad ? tr('مقعد سند') : isMe ? tr('أنت') : (mb.name || tr('عضو'));
+        const name = !mb ? tr('مكان فاضي') : mb.sanad ? tr('مقعد سند') : isMe ? tr('أنت') : (mb.name ? mb.name.replace(/^عضو /, tr('عضو ')) : tr('عضو'));
         return (
           <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', borderTop: '1px solid #F3F4F6', background: isMe ? '#EFF6FF' : '#fff' }}>
             <span style={{ width: 30, height: 30, borderRadius: '50%', background: mb ? '#FFF6D6' : '#F9FAFB', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, flexShrink: 0 }}>{t}</span>
@@ -852,8 +852,8 @@ function My() {
       ) : <Arch c={c} />}
       {waiting && (
         <div className="stack" style={{ gap: 10, padding: '14px 16px', borderRadius: 18, border: '2px solid #FFD23F', background: '#fff' }}>
-          <span style={{ fontSize: 15, lineHeight: 1.55 }}>{tr('الجمعية تبدأ لما يكتمل العدد. باقي ') + free.length + (free.length === 1 ? tr(' مكان') : tr(' أماكن')) + '.'}</span>
-          {(c.mine || c.owner === 'sanad' || c.type === 'takaful') && <button className="btn2" style={{ height: 48 }} onClick={fill}>{tr('خل سند يكمل الأماكن الفاضية')}</button>}
+          <span style={{ fontSize: 15, lineHeight: 1.55 }}>{(c.mine ? tr('أنت منشئ الجمعية. ادعُ أصحابك') : tr('ساعد في تكميل الجمعية. ادعُ أصحابك')) + ' · ' + (free.length === 1 ? tr('باقي مكان واحد') : tr('باقي ') + free.length + tr(' أماكن'))}</span>
+          <button className="btn" style={{ height: 50 }} onClick={() => go('share/' + c.id)}>{tr('شارك الرابط')}</button>
         </div>
       )}
       {c.remote && <Members c={c} />}
@@ -863,11 +863,11 @@ function My() {
           <span style={{ fontSize: 15, lineHeight: 1.55 }}>{tr('عضو تأخر هذا الشهر. الصندوق الاحتياطي غطّاه، وجمعيتك ماشية بوقتها.')}</span>
         </button>
       )}
-      {!finished && waiting && (
-        <button onClick={() => go('share/' + c.id)} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '12px 16px', borderRadius: 18, border: '2px solid #E5E7EB', background: '#fff', color: '#1B1F2A', textAlign: 'start' }}>
-          <span style={{ flexGrow: 1, fontSize: 15 }}>{c.mine ? tr('أنت منشئ الجمعية. ادعُ أصحابك') : tr('ساعد في تكميل الجمعية. ادعُ أصحابك')}</span>
-          <span style={{ fontSize: 15, fontWeight: 700, color: '#1D4ED8' }}>{tr('شارك الرابط')}</span>
-        </button>
+      {waiting && (c.mine || c.owner === 'sanad' || c.type === 'takaful') && (
+        <div className="stack" style={{ gap: 10, padding: '14px 16px', borderRadius: 18, border: '2px solid #E5E7EB', background: '#fff' }}>
+          <span style={{ fontSize: 15, lineHeight: 1.55 }}>{tr('الجمعية تبدأ لما يكتمل العدد. أو خل سند يكمل الأماكن الفاضية الحين.')}</span>
+          <button className="btn2" style={{ height: 48 }} onClick={fill}>{tr('كمّلها مع سند')}</button>
+        </div>
       )}
       <button onClick={() => go('payout')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 4, border: 0, background: 'transparent', color: '#1B1F2A', textAlign: 'start' }}>
         <div className="stack">
