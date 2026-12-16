@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { EN, MONTHS_EN } from './en.js';
+import { fetchCircle, myId } from './services/remote.js';
 
 const KEY = 'sanad.v1';
 export const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -55,7 +56,8 @@ export function makeCode() {
 }
 export function joinCircle(d) {
   const c = { id: 'j' + Date.now(), code: d.code || makeCode(), type: d.type, amount: d.amount, size: d.size,
-    turn: d.turn, start: d.start ?? 0, year: d.year ?? 2027, current: d.current ?? 1, mine: !!d.mine, paid: {} };
+    turn: d.turn, start: d.start ?? 0, year: d.year ?? 2027, current: d.current ?? 1, mine: !!d.mine, paid: {},
+    remote: !!d.remote, members: d.members || [], rpay: [] };
   setState((s) => ({ circles: [...s.circles, c], activeId: c.id, draft: null, pendingJoin: null }));
   return c;
 }
@@ -69,3 +71,20 @@ export const ss = {
   setItem: (k, v) => { mem[k] = v; try { sessionStorage.setItem(k, v); } catch (e) {} },
   clear: () => { for (const k in mem) delete mem[k]; try { sessionStorage.clear(); } catch (e) {} },
 };
+
+// pull the shared state of a jam'iya (members, payments, current month) into this device
+export async function syncCircle(c) {
+  if (!c || !c.remote) return;
+  try {
+    const r = await fetchCircle(c.code);
+    if (!r) return;
+    const me = myId();
+    const cur = getState().circles.find((x) => x.id === c.id) || c;
+    const paid = {};
+    r.payments.filter((p) => p.member_id === me).forEach((p) => { paid[p.month] = cur.paid[p.month] || { m: 'knet', tx: '' }; });
+    const mine = r.members.find((m) => m.member_id === me);
+    updateCircle(c.id, { current: r.current || 1, members: r.members, rpay: r.payments, paid, mine: r.creator === me, turn: mine ? mine.turn : cur.turn });
+  } catch (e) { /* offline: keep last known */ }
+}
+export const syncAll = () => Promise.all(getState().circles.filter((c) => c.remote).map(syncCircle));
+export const isFull = (c) => !c.remote || (c.members || []).length >= c.size;

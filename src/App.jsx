@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   useStore, getState, setState, resetAll, isVerified, active, monthOf, typeName, shownName, fmt,
-  TAKAFUL, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss,
+  TAKAFUL, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull,
 } from './store.js';
+import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, setMonth, myId } from './services/remote.js';
 import { go, useNav } from './nav.js';
 import { sendOtp, verifyOtp, otpIsDemo } from './services/otp.js';
 import {
@@ -472,9 +473,18 @@ function Create() {
   if (amount < 10) err = tr('أقل قسط 10 د.ك');
   else if (amount > s.limit) err = tr('حسب ساينت، أعلى قسط لك ') + s.limit + tr(' د.ك');
   else if (size < 3 || size > 24) err = tr('عدد الأعضاء من 3 إلى 24');
-  const create = () => {
-    const c = joinCircle({ type: 'classic', amount, size, turn: 1, start: 0, year: 2027, current: 1, mine: true });
-    go('share/' + c.id);
+  const [busy, setBusy] = useState(false);
+  const create = async () => {
+    setBusy(true);
+    const code = makeCode(), d = { type: 'classic', amount, size, turn: 1, start: 0, year: 2027, current: 1, mine: true, code };
+    try {
+      await createCircle(d, shownName(getState()));
+      const c = joinCircle({ ...d, remote: true, members: [{ member_id: myId(), turn: 1, name: shownName(getState()), sanad: false }] });
+      syncCircle(c);
+      go('share/' + c.id);
+    } catch (e) {
+      setBusy(false); toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية'));
+    }
   };
   return (
     <div className="screen">
@@ -496,7 +506,7 @@ function Create() {
       </div>
       {err && <p className="err">{err}</p>}
       <div className="spacer" />
-      <button className="btn" disabled={!!err} onClick={create}>{tr('أنشئ الجمعية')}</button>
+      <button className="btn" disabled={!!err || busy} onClick={create}>{busy ? <span className="spin" /> : tr('أنشئ الجمعية')}</button>
     </div>
   );
 }
@@ -545,9 +555,18 @@ function Share({ id }) {
 function JoinLink({ arg }) {
   const s = useStore();
   const [code, a, n, st] = (arg || '').split('.');
-  const amount = parseInt(a, 10) || 100, size = parseInt(n, 10) || 10, start = parseInt(st, 10) || 0;
-  const draft = { type: 'classic', amount, size, taken: [1], turn: 2, start, year: 2027, current: 1, code };
+  const [r, setR] = useState(undefined);
+  useEffect(() => { let on = true; const load = () => fetchCircle(code).then((x) => on && setR(x)).catch(() => on && setR((v) => v === undefined ? null : v)); load(); const t = setInterval(load, 5000); return () => { on = false; clearInterval(t); }; }, [code]);
+  const amount = r ? r.amount : parseInt(a, 10) || 100, size = r ? r.size : parseInt(n, 10) || 10, start = r ? r.start : parseInt(st, 10) || 0;
+  const taken = r ? r.members.map((m) => m.turn) : [1];
+  const free = Array.from({ length: size }, (_, i) => i + 1).filter((t) => !taken.includes(t));
+  const already = r && r.members.some((m) => m.member_id === myId());
+  const local = s.circles.find((c) => c.code === code);
+  const full = r && !free.length;
+  const draft = { type: 'classic', amount, size, taken, turn: free[0] || 1, start, year: r ? r.year : 2027, current: r ? r.current : 1, code, remote: !!r };
   const go1 = () => {
+    if (already && local) { setState({ activeId: local.id }); syncCircle(local); go('my'); return; }
+    if (already && r) { const me = r.members.find((m) => m.member_id === myId()); const c = joinCircle({ ...draft, turn: me.turn, members: r.members, mine: r.creator === myId() }); syncCircle(c); go('my'); return; }
     setState({ draft, pendingJoin: code || 'link' });
     go(isVerified(getState()) ? 'turn' : 'verify');
   };
@@ -559,9 +578,13 @@ function JoinLink({ arg }) {
         <h1 className="h1" style={{ fontSize: 30, textAlign: 'center' }}>{tr('انعزمت على جمعية')}</h1>
         <p className="sub" style={{ textAlign: 'center' }}>{tr('صاحبك يبيك معه في جمعية على سند.')}</p>
       </div>
-      <Rows items={[[tr('نوع الجمعية'), tr('تقليدية')], [tr('القسط الشهري'), amount + tr(' د.ك')], [tr('عدد الأعضاء'), String(size)], [tr('تبدأ'), mo(start) + ' 2027'], [tr('كل عضو يستلم'), fmt(amount * size) + tr(' د.ك')]]} />
+      <Rows items={[[tr('نوع الجمعية'), tr('تقليدية')], [tr('القسط الشهري'), amount + tr(' د.ك')], [tr('عدد الأعضاء'), String(size)], [tr('تبدأ'), mo(start) + ' 2027'], [tr('كل عضو يستلم'), fmt(amount * size) + tr(' د.ك')],
+        ...(r ? [[tr('الأماكن الفاضية'), free.length + tr(' من ') + size]] : [])]} />
       <div className="spacer" />
-      <button className="btn" onClick={go1}>{isVerified(s) ? tr('كمّل الانضمام') : tr('تحقق وانضم')}</button>
+      {r === undefined ? <button className="btn" disabled><span className="spin" /></button>
+        : already ? <button className="btn" onClick={go1}>{tr('أنت عضو فيها · روح لجمعيتي')}</button>
+        : full ? <button className="btn" disabled>{tr('الجمعية مكتملة')}</button>
+        : <button className="btn" onClick={go1}>{isVerified(s) ? tr('كمّل الانضمام') : tr('تحقق وانضم')}</button>}
       <p className="note">{tr('رمز الجمعية:')} <span dir="ltr">{code}</span></p>
     </div>
   );
@@ -622,15 +645,32 @@ function Confirm() {
     );
   }
   const m = monthOf(d, d.turn);
-  const confirm = () => {
+  const [busy, setBusy] = useState(false);
+  const confirm = async () => {
+    if (d.remote) {
+      setBusy(true);
+      try { await joinTurn(d.code, d.turn, shownName(getState())); }
+      catch (e) {
+        const r = await fetchCircle(d.code).catch(() => null);
+        const mine = r && r.members.find((m) => m.member_id === myId());
+        if (!mine) {
+          setBusy(false);
+          if (e.code === '23505' && r) { setState({ draft: { ...d, taken: r.members.map((m) => m.turn), turn: (Array.from({ length: d.size }, (_, i) => i + 1).find((t) => !r.members.some((m) => m.turn === t))) || d.turn } }); toast(tr('هذا الدور انحجز قبلك، اختر دور ثاني')); go('turn'); }
+          else toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية'));
+          return;
+        }
+        d.turn = mine.turn;
+      }
+    }
     const c = joinCircle(d);
+    if (d.remote) syncCircle(c);
     toast(tr('تم انضمامك للجمعية'));
     go('my');
     return c;
   };
   return (
     <div className="screen">
-      <TopBar onBack={() => go(d.type === 'takaful' ? 'choose' : 'classic')} />
+      <TopBar />
       <Title sub={tr('راجع التفاصيل قبل ما تأكد.')}>{tr('تأكيد الانضمام')}</Title>
       <Rows items={[
         [tr('نوع الجمعية'), typeName(d.type)],
@@ -645,7 +685,7 @@ function Confirm() {
           <input id="commit" type="checkbox" checked={ok} onChange={() => setOk(!ok)} style={{ width: 24, height: 24, accentColor: '#1D4ED8', flexShrink: 0 }} />
           {tr('ألتزم بدفع القسط كل شهر، وأعرف إن التأخير ينسجل في ساينت')}
         </label>
-        <button className="btn" disabled={!ok} onClick={confirm}>{tr('أكد الانضمام')}</button>
+        <button className="btn" disabled={!ok || busy} onClick={confirm}>{busy ? <span className="spin" /> : tr('أكد الانضمام')}</button>
       </div>
     </div>
   );
@@ -653,6 +693,16 @@ function Confirm() {
 
 /* ---- My jam'iya ---- */
 function statuses(c) {
+  if (c.remote) {
+    const me = myId(), pays = c.rpay || [];
+    return Array.from({ length: c.size }, (_, i) => {
+      const mb = (c.members || []).find((m) => m.turn === i + 1);
+      if (!mb) return 'e';
+      if (mb.sanad) return 'c';
+      const pd = pays.some((p) => p.member_id === mb.member_id && p.month === c.current);
+      return pd ? 'p' : mb.member_id === me ? 'y' : 'w';
+    });
+  }
   const n = c.size, me = c.turn - 1, paidMe = !!c.paid[c.current];
   const late = c.type === 'takaful' ? (me + 3) % n : -1;
   return Array.from({ length: n }, (_, i) => {
@@ -664,7 +714,8 @@ function statuses(c) {
 }
 function Arch({ c }) {
   const st = statuses(c), n = st.length;
-  const col = { p: '#15803D', c: '#F5B700', y: '#93C5FD', w: '#D1D5DB' };
+  const col = { p: '#15803D', c: '#F5B700', y: '#93C5FD', w: '#D1D5DB', e: '#FFFFFF' };
+  const waiting = c.remote && !isFull(c), joined = (c.members || []).length;
   const cx = 150, cy = 156, r = 128, rad = (d) => (d * Math.PI) / 180, seg = 180 / n, gap = Math.min(1.8, seg * 0.12);
   const en = getLang() === 'en';
   const pt = (d0, rr) => { const d = en ? 180 - d0 : d0; return (cx + rr * Math.cos(rad(d))).toFixed(1) + ' ' + (cy - rr * Math.sin(rad(d))).toFixed(1); };
@@ -681,13 +732,14 @@ function Arch({ c }) {
           <text x={(cx + yr * Math.cos(ydd)).toFixed(1)} y={(cy - yr * Math.sin(ydd) + 5).toFixed(1)} textAnchor="middle" fontSize="13" fontWeight="700" fill="#1D4ED8">{tr('أنت')}</text>
         </svg>
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 6, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05 }}>{done} {tr('من')} {n}</span>
-          <span style={{ fontSize: 14, color: '#4B5563' }}>{tr('أقساط شهر')} {m.m}</span>
+          <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05 }}>{waiting ? joined : done} {tr('من')} {n}</span>
+          <span style={{ fontSize: 14, color: '#4B5563' }}>{waiting ? tr('أعضاء انضموا') : tr('أقساط شهر') + ' ' + m.m}</span>
         </div>
       </div>
       <div style={{ display: 'flex', gap: 14, fontSize: 13, color: '#374151', flexWrap: 'wrap', justifyContent: 'center' }}>
-        {[['#15803D', tr('دفع')], ...(c.type === 'takaful' ? [['#F5B700', tr('غطّاه الصندوق')]] : []), ['#D1D5DB', tr('باقي')]].map(([cl, l]) => (
-          <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: cl }} />{l}</span>
+        {(c.remote ? [['#15803D', tr('دفع')], ['#D1D5DB', tr('ما دفع بعد')], ...(st.includes('c') ? [['#F5B700', tr('مقعد سند')]] : []), ...(st.includes('e') ? [['#FFFFFF', tr('مكان فاضي')]] : [])]
+          : [['#15803D', tr('دفع')], ...(c.type === 'takaful' ? [['#F5B700', tr('غطّاه الصندوق')]] : []), ['#D1D5DB', tr('باقي')]]).map(([cl, l]) => (
+          <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: cl, border: cl === '#FFFFFF' ? '1px solid #D1D5DB' : 0 }} />{l}</span>
         ))}
       </div>
     </div>
@@ -704,6 +756,35 @@ function Empty() {
   );
 }
 
+function Members({ c }) {
+  const me = myId(), pays = c.rpay || [];
+  const pill = (bg, ink, t) => <span style={{ flexShrink: 0, padding: '4px 10px', borderRadius: 999, background: bg, color: ink, fontSize: 13, fontWeight: 700 }}>{t}</span>;
+  return (
+    <div className="stack" style={{ gap: 0, borderRadius: 18, border: '2px solid #F3F4F6', overflow: 'hidden' }}>
+      <span style={{ padding: '12px 16px 6px', fontSize: 16, fontWeight: 700 }}>{tr('الأعضاء')}</span>
+      {Array.from({ length: c.size }, (_, i) => {
+        const t = i + 1, mb = (c.members || []).find((m) => m.turn === t), mm = monthOf(c, t);
+        const isMe = mb && mb.member_id === me, pd = mb && pays.some((p) => p.member_id === mb.member_id && p.month === c.current);
+        const name = !mb ? tr('مكان فاضي') : mb.sanad ? tr('مقعد سند') : isMe ? tr('أنت') : (mb.name || tr('عضو'));
+        return (
+          <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', borderTop: '1px solid #F3F4F6', background: isMe ? '#EFF6FF' : '#fff' }}>
+            <span style={{ width: 30, height: 30, borderRadius: '50%', background: mb ? '#FFF6D6' : '#F9FAFB', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, flexShrink: 0 }}>{t}</span>
+            <div className="stack" style={{ flexGrow: 1, minWidth: 0 }}>
+              <span style={{ fontSize: 15, fontWeight: 700, color: mb ? '#1B1F2A' : '#9CA3AF' }}>{name}</span>
+              <span style={{ fontSize: 12, color: '#6B7280' }}>{tr('يستلم في')} {mm.m} {mm.y}</span>
+            </div>
+            {!mb ? pill('#F9FAFB', '#9CA3AF', tr('بانتظار عضو'))
+              : !isFull(c) ? pill('#F3F4F6', '#4B5563', tr('انضم'))
+              : mb.sanad ? pill('#FFF6D6', '#92400E', tr('مضمون'))
+              : pd ? pill('#F0FDF4', '#15803D', tr('دفع'))
+              : pill('#F3F4F6', '#4B5563', tr('ما دفع بعد'))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function My() {
   const s = useStore();
   const c = active(s);
@@ -713,10 +794,18 @@ function My() {
   const finished = c.current > c.size;
   const isTurn = c.current > c.turn || (c.current === c.turn && paid);
   const total = fmt(c.amount * c.size);
-  const next = () => {
+  const waiting = c.remote && !isFull(c);
+  const free = Array.from({ length: c.size }, (_, i) => i + 1).filter((t) => !(c.members || []).some((m) => m.turn === t));
+  const next = async () => {
+    if (c.remote) { try { await setMonth(c.code, c.current + 1); } catch (e) { toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية')); return; } }
     if (c.current + 1 > c.size) { toast(tr('خلصت الجمعية. مبروك!')); }
     updateCircle(c.id, { current: c.current + 1 });
     if (c.current + 1 === c.turn) toast(tr('وصلك دورك!'));
+    if (c.remote) syncCircle(c);
+  };
+  const fill = async () => {
+    try { await fillWithSanad(c.code, free); await syncCircle(c); toast(tr('سند كمّل الأماكن الفاضية. الجمعية بدأت!')); }
+    catch (e) { toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية')); }
   };
   return (
     <div className="screen tabbed" style={{ gap: 18 }}>
@@ -746,13 +835,20 @@ function My() {
           <span style={{ fontSize: 15, color: '#4B5563', textAlign: 'center' }}>{tr('كل الأعضاء استلموا أدوارهم. سجلك في السداد ممتاز.')}</span>
         </div>
       ) : <Arch c={c} />}
+      {waiting && (
+        <div className="stack" style={{ gap: 10, padding: '14px 16px', borderRadius: 18, border: '2px solid #FFD23F', background: '#fff' }}>
+          <span style={{ fontSize: 15, lineHeight: 1.55 }}>{tr('الجمعية تبدأ لما يكتمل العدد. باقي ') + free.length + (free.length === 1 ? tr(' مكان') : tr(' أماكن')) + '.'}</span>
+          {c.mine && <button className="btn2" style={{ height: 48 }} onClick={fill}>{tr('خل سند يكمل الأماكن الفاضية')}</button>}
+        </div>
+      )}
+      {c.remote && <Members c={c} />}
       {c.type === 'takaful' && !finished && (
         <button onClick={() => go('reserve')} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '14px 16px', borderRadius: 18, border: '2px solid #FFD23F', background: '#fff', color: '#1B1F2A', textAlign: 'start' }}>
           <Shield c="#B45309" s={24} />
           <span style={{ fontSize: 15, lineHeight: 1.55 }}>{tr('عضو تأخر هذا الشهر. الصندوق الاحتياطي غطّاه، وجمعيتك ماشية بوقتها.')}</span>
         </button>
       )}
-      {c.mine && !finished && (
+      {c.mine && !finished && waiting && (
         <button onClick={() => go('share/' + c.id)} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '12px 16px', borderRadius: 18, border: '2px solid #E5E7EB', background: '#fff', color: '#1B1F2A', textAlign: 'start' }}>
           <span style={{ flexGrow: 1, fontSize: 15 }}>{tr('أنت منشئ الجمعية. ادعُ أصحابك')}</span>
           <span style={{ fontSize: 15, fontWeight: 700, color: '#1D4ED8' }}>{tr('شارك الرابط')}</span>
@@ -766,7 +862,12 @@ function My() {
         <span style={{ fontSize: 24, fontWeight: 700, color: isTurn ? '#15803D' : '#1D4ED8' }}>{total} {tr('د.ك')}</span>
       </button>
       <div className="spacer" />
-      {!finished && (!paid ? (
+      {!finished && waiting ? (
+        <div className="stack" style={{ gap: 8 }}>
+          <button className="btn" disabled>{tr('ادفع القسط')} · {c.amount} {tr('د.ك')}</button>
+          <span style={{ fontSize: 14, color: '#4B5563', textAlign: 'center' }}>{tr('الدفع يفتح لما تكتمل الجمعية')}</span>
+        </div>
+      ) : !finished && (!paid ? (
         <div className="stack" style={{ gap: 8 }}>
           <button className="btn" onClick={() => go('pay')}>{tr('ادفع القسط')} · {c.amount} {tr('د.ك')}</button>
           <span style={{ fontSize: 14, color: '#4B5563', textAlign: 'center' }}>{tr('آخر موعد')} 20 {m.m} · {tr('دفع تجريبي')}</span>
@@ -776,7 +877,7 @@ function My() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, height: 58, borderRadius: 18, background: '#F0FDF4', border: '2px solid #BBF7D0', color: '#15803D', fontSize: 18, fontWeight: 700 }}>
             <CheckCircle size={24} /> {tr('تم دفع قسط')} {m.m}
           </div>
-          <button className="link" style={{ fontSize: 14, color: '#6B7280', fontWeight: 500 }} onClick={next}>{tr('تجربة: انتقل للشهر التالي')}</button>
+          {(!c.remote || c.mine) && <button className="link" style={{ fontSize: 14, color: '#6B7280', fontWeight: 500 }} onClick={next}>{tr('تجربة: انتقل للشهر التالي')}</button>}
         </div>
       ))}
     </div>
@@ -791,10 +892,12 @@ function Pay() {
   const [busy, setBusy] = useState(false);
   if (!c) return <Empty />;
   const m = monthOf(c, c.current);
-  const pay = () => {
+  const pay = async () => {
     setBusy(true);
+    const tx = 'SND-' + Math.floor(10000 + Math.random() * 89999);
+    if (c.remote) { try { await payMonth(c.code, c.current, mth, tx); } catch (e) { setBusy(false); toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية')); return; } }
     setTimeout(() => {
-      const tx = 'SND-' + Math.floor(10000 + Math.random() * 89999);
+      if (c.remote) syncCircle(c);
       updateCircle(c.id, { paid: { ...c.paid, [c.current]: { m: mth, tx } } });
       setState((x) => ({ payments: [...x.payments, { c: c.id, n: c.current, amount: c.amount, m: mth, tx, at: Date.now() }] }));
       go('paid', true);
@@ -1056,6 +1159,13 @@ export default function App() {
     else if (r === '' && isVerified(s) && s.circles.length && !window.__sanadBooted) go('my', true);
     window.__sanadBooted = true;
   }, [r]);
+  useEffect(() => {
+    syncAll();
+    const t = setInterval(() => { if (!document.hidden) syncAll(); }, 4000);
+    const f = () => syncAll();
+    window.addEventListener('focus', f); document.addEventListener('visibilitychange', f);
+    return () => { clearInterval(t); window.removeEventListener('focus', f); document.removeEventListener('visibilitychange', f); };
+  }, []);
   const lang = getLang();
   useEffect(() => {
     document.documentElement.lang = lang;
