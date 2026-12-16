@@ -100,5 +100,6 @@ export const EN = {
 'عن مجموع أقساطك':'vs. what you pay in',
 'مجموع أقساطك':'Total you pay in',
 'مكافأة الانتظار':'Waiting reward',
+'جمعيتك بانتظار تكتمل':'Your jamiya is waiting to fill up',
 };
 export const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

@@ -345,6 +345,7 @@ function Choose() {
   useEffect(() => { let on = true; openPreset('takaful', { ...TAKAFUL, type: 'takaful' }).then((x) => on && setR(x)).catch(() => {}); return () => { on = false; }; }, []);
   const tTaken = r ? r.members.map((m) => m.turn) : TAKAFUL.taken;
   const mineIn = r && s.circles.find((c) => c.code === r.code);
+  const tc = { start: r ? r.start : 0, year: r ? r.year : 2027 };
   useEffect(() => { if (tTaken.includes(turn)) { const f = Array.from({ length: TAKAFUL.size }, (_, i) => i + 1).find((n) => !tTaken.includes(n)); f && setTurn(f); } }, [r]);
   return (
     <div className="screen" style={{ gap: 22 }}>
@@ -376,13 +377,13 @@ function Choose() {
                   <button key={n} disabled={taken} onClick={() => setTurn(n)} aria-label={tr('الدور ') + n + (taken ? tr(' محجوز') : '')} aria-pressed={sel}
                     style={{ height: 60, borderRadius: 14, border: '2px solid ' + (sel ? '#1D4ED8' : taken ? '#F3F4F6' : '#E5E7EB'), background: sel ? '#1D4ED8' : taken ? '#F3F4F6' : '#FFFFFF', color: sel ? '#FFFFFF' : taken ? '#9CA3AF' : '#1B1F2A', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
                     <span style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.2 }}>{n}</span>
-                    <span style={{ fontSize: 11, lineHeight: 1.2 }}>{mo(i)}</span>
+                    <span style={{ fontSize: 11, lineHeight: 1.2 }}>{monthOf(tc, n).m}</span>
                     <span style={{ fontSize: 10, lineHeight: 1.2, fontWeight: 700 }}>{fmt(payoutOf({ ...TAKAFUL, type: 'takaful' }, n))}</span>
                   </button>
                 );
               })}
             </div>
-            <span style={{ fontSize: 15, color: '#4B5563' }}>{tr('الدور')} {turn}: {tr('تستلم في')} {mo(turn - 1)} 2027 · {tr('مكافأة الانتظار')}: <Gain c={{ ...TAKAFUL, type: 'takaful' }} turn={turn} /></span>
+            <span style={{ fontSize: 15, color: '#4B5563' }}>{tr('الدور')} {turn}: {tr('تستلم في')} {monthOf(tc, turn).m} {monthOf(tc, turn).y} · {tr('مكافأة الانتظار')}: <Gain c={{ ...TAKAFUL, type: 'takaful' }} turn={turn} /></span>
           </div>
         </div>
       ) : (
@@ -599,7 +600,7 @@ function JoinLink({ arg }) {
         <h1 className="h1" style={{ fontSize: 30, textAlign: 'center' }}>{tr('انعزمت على جمعية')}</h1>
         <p className="sub" style={{ textAlign: 'center' }}>{tr('صاحبك يبيك معه في جمعية على سند.')}</p>
       </div>
-      <Rows items={[[tr('نوع الجمعية'), typeName(r ? r.type : 'classic')], [tr('القسط الشهري'), amount + tr(' د.ك')], [tr('عدد الأعضاء'), String(size)], [tr('تبدأ'), mo(start) + ' 2027'], [tr('كل عضو يستلم'), fmt(amount * size) + tr(' د.ك')],
+      <Rows items={[[tr('نوع الجمعية'), typeName(r ? r.type : 'classic')], [tr('القسط الشهري'), amount + tr(' د.ك')], [tr('عدد الأعضاء'), String(size)], [tr('تبدأ'), monthOf({ start, year: r ? r.year : 2027 }, 1).m + ' ' + monthOf({ start, year: r ? r.year : 2027 }, 1).y], [tr('كل عضو يستلم'), fmt(amount * size) + tr(' د.ك')],
         ...(r ? [[tr('الأماكن الفاضية'), free.length + tr(' من ') + size]] : [])]} />
       <div className="spacer" />
       {r === undefined ? <button className="btn" disabled><span className="spin" /></button>
@@ -1040,10 +1041,11 @@ function notifList(s) {
   if (!c || c.current > c.size) return [];
   const m = monthOf(c, c.current), mt = monthOf(c, c.turn), prev = c.current > 1 ? monthOf(c, c.current - 1) : null;
   const L = [];
-  if (!c.paid[c.current]) L.push({ k: 'due', title: tr('قسط ') + m.m + tr(' مستحق بعد 3 أيام'), body: c.amount + tr(' د.ك · آخر موعد 20 ') + m.m, when: tr('اليوم'), to: 'notif', icon: ICONS.bell, bg: '#EFF6FF', iconBg: '#DBEAFE', ink: '#1D4ED8' });
+  if (!isFull(c)) L.push({ k: 'wait', title: tr('جمعيتك بانتظار تكتمل'), body: tr('باقي ') + (c.size - (c.members || []).length) + tr(' أماكن') + ' · ' + tr('شارك الرابط'), when: tr('اليوم'), to: 'share/' + c.id, icon: ICONS.bell, bg: '#FFF6D6', iconBg: '#FFD23F', ink: '#1B1F2A' });
+  else if (!c.paid[c.current]) L.push({ k: 'due', title: tr('قسط ') + m.m + tr(' مستحق بعد 3 أيام'), body: c.amount + tr(' د.ك · آخر موعد 20 ') + m.m, when: tr('اليوم'), to: 'notif', icon: ICONS.bell, bg: '#EFF6FF', iconBg: '#DBEAFE', ink: '#1D4ED8' });
   else L.push({ k: 'paid', title: tr('تم استلام قسط ') + m.m, body: c.amount + tr(' د.ك · شكراً لالتزامك'), when: tr('اليوم'), to: 'paid', icon: ICONS.check, bg: '#F0FDF4', iconBg: '#DCFCE7', ink: '#15803D' });
-  if (c.type === 'takaful') L.push({ k: 'res', title: tr('الصندوق الاحتياطي غطّى عضو متأخر'), body: tr('جمعيتك ماشية بوقتها، وما يأثر على دورك.'), when: tr('أمس'), to: 'reserve', icon: ICONS.shield, bg: '#FFF6D6', iconBg: '#FFD23F', ink: '#1B1F2A' });
-  if (prev) L.push({ k: 'prev', title: tr('تم استلام قسط ') + prev.m, body: c.amount + tr(' د.ك · شكراً لالتزامك'), when: '18 ' + prev.m, to: 'paid', icon: ICONS.check, bg: '#F0FDF4', iconBg: '#DCFCE7', ink: '#15803D' });
+  if (c.type === 'takaful' && !c.remote) L.push({ k: 'res', title: tr('الصندوق الاحتياطي غطّى عضو متأخر'), body: tr('جمعيتك ماشية بوقتها، وما يأثر على دورك.'), when: tr('أمس'), to: 'reserve', icon: ICONS.shield, bg: '#FFF6D6', iconBg: '#FFD23F', ink: '#1B1F2A' });
+  if (prev && c.paid[c.current - 1]) L.push({ k: 'prev', title: tr('تم استلام قسط ') + prev.m, body: c.amount + tr(' د.ك · شكراً لالتزامك'), when: '18 ' + prev.m, to: 'paid', icon: ICONS.check, bg: '#F0FDF4', iconBg: '#DCFCE7', ink: '#15803D' });
   L.push({ k: 'turn', title: c.current >= c.turn ? tr('وصلك دورك!') : tr('دورك بالاستلام في ') + mt.m, body: (c.current >= c.turn ? tr('تحوّل ') : tr('بيوصلك ')) + fmt(payoutOf(c, c.turn)) + tr(' د.ك تلقائياً في حسابك.'), when: c.current >= c.turn ? tr('اليوم') : '1 ' + mt.m + ' ' + mt.y, to: 'payout', icon: ICONS.gift, bg: '#F9FAFB', iconBg: '#E5E7EB', ink: '#1B1F2A' });
   return L;
 }
