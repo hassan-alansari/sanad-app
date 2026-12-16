@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { EN, MONTHS_EN } from './en.js';
-import { fetchCircle, myId, setMyName } from './services/remote.js';
+import { fetchCircle, myId, setMyName, payMonth } from './services/remote.js';
 
 const KEY = 'sanad.v1';
 export const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -92,6 +92,11 @@ export async function syncCircle(c) {
     const cur = getState().circles.find((x) => x.id === c.id) || c;
     const paid = {};
     r.payments.filter((p) => p.member_id === me).forEach((p) => { paid[p.month] = cur.paid[p.month] || { m: 'knet', tx: '' }; });
+    // auto-pay: deduct this month's installment once the jamiya is running
+    if (cur.auto && r.members.length >= r.size && r.current <= r.size && !paid[r.current] && r.members.some((m) => m.member_id === me)) {
+      const tx = 'AUTO-' + Math.floor(10000 + Math.random() * 89999);
+      try { await payMonth(c.code, r.current, 'auto', tx); paid[r.current] = { m: 'auto', tx, auto: true }; r.payments.push({ member_id: me, month: r.current }); } catch (e) {}
+    }
     const mine = r.members.find((m) => m.member_id === me);
     // keep my nickname (or anonymous number) up to date for the other members
     const st = getState(), want = st.showNick && st.nick.trim() ? st.nick.trim() : 'عضو ' + st.memberNo;

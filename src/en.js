@@ -113,5 +113,12 @@ export const EN = {
 'الاستلام من الدور الأول للأخير':'Payout, first to last turn',
 'جمعية محمية، وكل ما صبرت أكثر استلمت أكثر.':'A protected jamiya: the longer you wait, the more you receive.',
 'استلم':'Received',
+'دفع تلقائي شهري':'Monthly auto-pay',
+'ينخصم القسط تلقائياً في موعده كل شهر.':'Your installment is deducted automatically on its due date each month.',
+'وقفنا الدفع التلقائي':'Auto-pay turned off',
+'تم تفعيل الدفع التلقائي':'Auto-pay turned on',
+'دُفع تلقائياً: قسط':'Auto-paid:',
+'تم دفع قسطك تلقائياً':'Your installment was paid automatically',
+' د.ك · قسط ':' KD · installment for ',
 };
 export const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

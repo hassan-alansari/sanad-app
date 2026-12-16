@@ -433,6 +433,20 @@ function Classic({ t = 'classic' }) {
   );
 }
 
+function AutoPay({ c }) {
+  const on = !!c.auto;
+  const flip = () => { updateCircle(c.id, { auto: !on }); toast(on ? tr('وقفنا الدفع التلقائي') : tr('تم تفعيل الدفع التلقائي')); if (!on) setTimeout(() => syncCircle({ ...c, auto: true }), 50); };
+  return (
+    <label style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 16, border: '2px solid ' + (on ? '#BBF7D0' : '#E5E7EB'), background: on ? '#F0FDF4' : '#fff', cursor: 'pointer' }}>
+      <div className="stack" style={{ flexGrow: 1 }}>
+        <span style={{ fontSize: 15, fontWeight: 700 }}>{tr('دفع تلقائي شهري')}</span>
+        <span style={{ fontSize: 13, color: '#4B5563', lineHeight: 1.5 }}>{tr('ينخصم القسط تلقائياً في موعده كل شهر.')}</span>
+      </div>
+      <input type="checkbox" role="switch" checked={on} onChange={flip} style={{ width: 24, height: 24, accentColor: '#15803D', flexShrink: 0 }} />
+    </label>
+  );
+}
+
 function Gain({ c, turn }) {
   const g = gainOf(c, turn), up = g >= 0;
   return <span dir="ltr" style={{ fontWeight: 700, color: up ? '#15803D' : '#B91C1C' }}>{(up ? '+' : '−') + Math.abs(g).toFixed(1) + '%'}</span>;
@@ -869,6 +883,7 @@ function My() {
         <span style={{ fontSize: 24, fontWeight: 700, color: isTurn ? '#15803D' : '#1D4ED8' }}>{total} {tr('د.ك')}</span>
       </button>
       <div className="spacer" />
+      {!finished && c.remote && <AutoPay c={c} />}
       {!finished && waiting ? (
         <div className="stack" style={{ gap: 8 }}>
           <button className="btn" disabled>{tr('ادفع القسط')} · {c.amount} {tr('د.ك')}</button>
@@ -882,7 +897,7 @@ function My() {
       ) : (
         <div className="stack" style={{ gap: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, height: 58, borderRadius: 18, background: '#F0FDF4', border: '2px solid #BBF7D0', color: '#15803D', fontSize: 18, fontWeight: 700 }}>
-            <CheckCircle size={24} /> {tr('تم دفع قسط')} {m.m}
+            <CheckCircle size={24} /> {c.paid[c.current] && c.paid[c.current].auto ? tr('دُفع تلقائياً: قسط') : tr('تم دفع قسط')} {m.m}
           </div>
           {(!c.remote || c.mine || c.owner === 'sanad') && <button className="link" style={{ fontSize: 14, color: '#6B7280', fontWeight: 500 }} onClick={next}>{tr('تجربة: انتقل للشهر التالي')}</button>}
         </div>
@@ -931,6 +946,7 @@ function Pay() {
         })}
       </div>
       <div className="spacer" />
+      {c.remote && <AutoPay c={c} />}
       <button className="btn" disabled={busy} onClick={pay}>{busy ? <span className="spin" /> : tr('ادفع ') + c.amount + tr(' د.ك')}</button>
       <p className="note">{tr('دفع تجريبي: ما يتم سحب أي مبلغ')}</p>
     </div>
@@ -1023,6 +1039,7 @@ function notifList(s) {
   const L = [];
   if (!isFull(c)) L.push({ k: 'wait', title: tr('جمعيتك بانتظار تكتمل'), body: ((c.size - (c.members || []).length) === 1 ? tr('باقي مكان واحد') : tr('باقي ') + (c.size - (c.members || []).length) + tr(' أماكن')) + ' · ' + tr('شارك الرابط'), when: tr('اليوم'), to: 'share/' + c.id, icon: ICONS.bell, bg: '#FFF6D6', iconBg: '#FFD23F', ink: '#1B1F2A' });
   else if (!c.paid[c.current]) L.push({ k: 'due', title: tr('قسط ') + m.m + tr(' مستحق بعد 3 أيام'), body: c.amount + tr(' د.ك · آخر موعد 20 ') + m.m, when: tr('اليوم'), to: 'notif', icon: ICONS.bell, bg: '#EFF6FF', iconBg: '#DBEAFE', ink: '#1D4ED8' });
+  else if (c.paid[c.current] && c.paid[c.current].auto) L.push({ k: 'auto', title: tr('تم دفع قسطك تلقائياً'), body: c.amount + tr(' د.ك · قسط ') + m.m, when: tr('اليوم'), to: 'my', icon: ICONS.check, bg: '#F0FDF4', iconBg: '#DCFCE7', ink: '#15803D' });
   else L.push({ k: 'paid', title: tr('تم استلام قسط ') + m.m, body: c.amount + tr(' د.ك · شكراً لالتزامك'), when: tr('اليوم'), to: 'paid', icon: ICONS.check, bg: '#F0FDF4', iconBg: '#DCFCE7', ink: '#15803D' });
   if (c.type === 'takaful' && !c.remote) L.push({ k: 'res', title: tr('الصندوق الاحتياطي غطّى عضو متأخر'), body: tr('جمعيتك ماشية بوقتها، وما يأثر على دورك.'), when: tr('أمس'), to: 'reserve', icon: ICONS.shield, bg: '#FFF6D6', iconBg: '#FFD23F', ink: '#1B1F2A' });
   if (prev && c.paid[c.current - 1]) L.push({ k: 'prev', title: tr('تم استلام قسط ') + prev.m, body: c.amount + tr(' د.ك · شكراً لالتزامك'), when: '18 ' + prev.m, to: 'paid', icon: ICONS.check, bg: '#F0FDF4', iconBg: '#DCFCE7', ink: '#15803D' });
