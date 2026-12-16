@@ -19,3 +19,15 @@ class Guard extends React.Component {
   }
 }
 createRoot(document.getElementById('root')).render(<Guard><App /></Guard>);
+
+// auto-update: if a newer version was deployed, reload into it (old tabs on phones stay open for days)
+(function () {
+  const mine = [...document.scripts].map((s) => s.src).find((s) => s.includes('/assets/'));
+  if (!mine || !/^https?:/.test(location.href)) return;
+  const check = () => fetch('/?v=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((h) => {
+    const m = h.match(/\/assets\/index-[^"']+\.js/);
+    if (m && !mine.endsWith(m[0])) location.reload();
+  }).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  setInterval(check, 60000);
+})();
