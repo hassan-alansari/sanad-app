@@ -1,0 +1,71 @@
+import { useEffect, useState } from 'react';
+import { EN, MONTHS_EN } from './en.js';
+
+const KEY = 'sanad.v1';
+export const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+let lang = (() => { try { return localStorage.getItem('sanad.lang') || 'ar'; } catch (e) { return 'ar'; } })();
+export const getLang = () => lang;
+export const tr = (ar) => (lang === 'en' ? (EN[ar] ?? ar) : ar);
+export const mo = (i) => (lang === 'en' ? MONTHS_EN : MONTHS)[((i % 12) + 12) % 12];
+export function setLang(l) { lang = l; try { localStorage.setItem('sanad.lang', l); } catch (e) {} state = { ...state }; subs.forEach((f) => f(state)); }
+export const fmt = (n) => Number(n).toLocaleString('en-US');
+
+export const TAKAFUL = { type: 'takaful', amount: 100, size: 10, start: 0, year: 2027, taken: [1, 2, 4, 9] };
+export const CLASSIC_LIST = [
+  { id: 'c1', amount: 100, size: 10, left: 6, start: 0, taken: [1, 3, 4, 8] },
+  { id: 'c2', amount: 200, size: 6, left: 2, start: 1, taken: [1, 2, 4, 5] },
+  { id: 'c3', amount: 50, size: 12, left: 9, start: 0, taken: [1, 2, 6] },
+];
+
+const fresh = () => ({
+  phone: '', verified: { phone: false, id: false, ci: false }, civil: '', limit: 250,
+  nick: '', showNick: true, notif: true, memberNo: String(1000 + Math.floor(Math.random() * 9000)),
+  circles: [], activeId: null, draft: null, pendingJoin: null, payments: [],
+});
+
+let state = load();
+const subs = new Set();
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.verified) return { ...fresh(), ...s }; } catch (e) {}
+  return fresh();
+}
+export function getState() { return state; }
+export function setState(patch) {
+  state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  subs.forEach((f) => f(state));
+}
+export function resetAll() { try { localStorage.removeItem(KEY); } catch (e) {} state = fresh(); subs.forEach((f) => f(state)); }
+export function useStore() {
+  const [s, set] = useState(state);
+  useEffect(() => { subs.add(set); return () => subs.delete(set); }, []);
+  return s;
+}
+
+export const isVerified = (s) => s.verified.phone && s.verified.id && s.verified.ci;
+export const active = (s) => s.circles.find((c) => c.id === s.activeId) || s.circles[s.circles.length - 1] || null;
+export const monthOf = (c, n) => { const i = c.start + n - 1; return { m: mo(i), y: c.year + Math.floor(i / 12) }; };
+export const typeName = (t) => tr(t === 'takaful' ? 'تكافلية' : 'تقليدية');
+export const shownName = (s) => (s.showNick && s.nick.trim() ? s.nick.trim() : tr('عضو ') + s.memberNo);
+
+export function makeCode() {
+  const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = '';
+  for (let i = 0; i < 5; i++) c += a[Math.floor(Math.random() * a.length)];
+  return c;
+}
+export function joinCircle(d) {
+  const c = { id: 'j' + Date.now(), code: d.code || makeCode(), type: d.type, amount: d.amount, size: d.size,
+    turn: d.turn, start: d.start ?? 0, year: d.year ?? 2027, current: d.current ?? 1, mine: !!d.mine, paid: {} };
+  setState((s) => ({ circles: [...s.circles, c], activeId: c.id, draft: null, pendingJoin: null }));
+  return c;
+}
+export function updateCircle(id, patch) {
+  setState((s) => ({ circles: s.circles.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
+}
+// storage that never throws (sandboxed frames / private mode)
+const mem = {};
+export const ss = {
+  getItem: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return mem[k] ?? null; } },
+  setItem: (k, v) => { mem[k] = v; try { sessionStorage.setItem(k, v); } catch (e) {} },
+  clear: () => { for (const k in mem) delete mem[k]; try { sessionStorage.clear(); } catch (e) {} },
+};
