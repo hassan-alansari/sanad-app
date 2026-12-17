@@ -3,7 +3,7 @@ import {
   useStore, getState, setState, resetAll, isVerified, active, monthOf, typeName, shownName, fmt,
   TAKAFUL, TAKAFUL_LIST, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull, payoutOf, gainOf,
 } from './store.js';
-import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, setMonth, myId, openPreset, autoPays } from './services/remote.js';
+import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, setMonth, myId, openPreset, autoPays, leaveCircle } from './services/remote.js';
 import { go, useNav } from './nav.js';
 import { sendOtp, verifyOtp, otpIsDemo } from './services/otp.js';
 import {
@@ -444,6 +444,28 @@ function AutoPay({ c }) {
       </div>
       <input type="checkbox" role="switch" checked={on} onChange={flip} style={{ width: 24, height: 24, accentColor: '#15803D', flexShrink: 0 }} />
     </label>
+  );
+}
+
+function Leave({ c }) {
+  const [ask, setAsk] = useState(false), [busy, setBusy] = useState(false);
+  const leave = async () => {
+    setBusy(true);
+    try {
+      await leaveCircle(c.code);
+      setState((x) => ({ circles: x.circles.filter((y) => y.id !== c.id), activeId: null }));
+      toast(tr('انسحبت من الجمعية'));
+    } catch (e) { setBusy(false); setAsk(false); toast(e.message === 'started' ? tr('الجمعية اكتملت، ما تقدر تنسحب الحين') : tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية')); }
+  };
+  if (!ask) return <button className="link" style={{ fontSize: 14, color: '#6B7280', fontWeight: 500 }} onClick={() => setAsk(true)}>{tr('انسحب من الجمعية')}</button>;
+  return (
+    <div className="stack" style={{ gap: 10, padding: '14px 16px', borderRadius: 18, border: '2px solid #FECACA', background: '#FEF2F2' }}>
+      <span style={{ fontSize: 15, lineHeight: 1.55 }}>{tr('متأكد تبي تنسحب؟ دورك بيصير متاح لغيرك. تقدر تنسحب بس قبل ما تكتمل الجمعية.')}</span>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <button onClick={leave} disabled={busy} style={{ height: 46, border: 0, borderRadius: 14, background: '#B91C1C', color: '#fff', fontSize: 16, fontWeight: 700 }}>{busy ? <span className="spin" /> : tr('أكيد، انسحب')}</button>
+        <button onClick={() => setAsk(false)} style={{ height: 46, borderRadius: 14, border: '2px solid #E5E7EB', background: '#fff', color: '#1B1F2A', fontSize: 16, fontWeight: 700 }}>{tr('لا، خلني')}</button>
+      </div>
+    </div>
   );
 }
 
@@ -889,6 +911,7 @@ function My() {
         <div className="stack" style={{ gap: 8 }}>
           <button className="btn" disabled>{tr('ادفع القسط')} · {c.amount} {tr('د.ك')}</button>
           <span style={{ fontSize: 14, color: '#4B5563', textAlign: 'center' }}>{tr('الدفع يفتح لما تكتمل الجمعية')}</span>
+          <Leave key={c.id} c={c} />
         </div>
       ) : !finished && (!paid ? (
         <div className="stack" style={{ gap: 8 }}>

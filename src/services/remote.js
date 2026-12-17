@@ -74,3 +74,16 @@ export const autoPays = (m) => m.sanad || String(m.member_id).startsWith('seed-'
 export async function setMyName(name) {
   await req('sanad_members?member_id=eq.' + encodeURIComponent(myId()), { method: 'PATCH', body: JSON.stringify({ name }) });
 }
+// leave a jamiya that has not started yet; hands it to the next member or removes it if empty
+export async function leaveCircle(code) {
+  const me = myId(), q = encodeURIComponent(code);
+  const r = await fetchCircle(code);
+  if (!r) return;
+  if (r.members.length >= r.size) throw new Error('started');
+  await req('sanad_members?code=eq.' + q + '&member_id=eq.' + encodeURIComponent(me), { method: 'DELETE' });
+  const rest = r.members.filter((m) => m.member_id !== me && !m.sanad && !String(m.member_id).startsWith('seed-'));
+  if (r.creator === me) {
+    if (rest.length) await req('sanad_circles?code=eq.' + q, { method: 'PATCH', body: JSON.stringify({ creator: rest[0].member_id }) });
+    else if (!r.preset) await req('sanad_circles?code=eq.' + q, { method: 'DELETE' });
+  }
+}

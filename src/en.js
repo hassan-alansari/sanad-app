@@ -124,5 +124,11 @@ export const EN = {
 'استلمت':'You received',
 'خلصت':'Finished',
 'في':'in',
+'انسحب من الجمعية':'Leave this jamiya',
+'انسحبت من الجمعية':'You left the jamiya',
+'الجمعية اكتملت، ما تقدر تنسحب الحين':'The jamiya is full, so you can no longer leave',
+'متأكد تبي تنسحب؟ دورك بيصير متاح لغيرك. تقدر تنسحب بس قبل ما تكتمل الجمعية.':'Leave this jamiya? Your turn becomes free for others. You can only leave before the jamiya is full.',
+'أكيد، انسحب':'Yes, leave',
+'لا، خلني':'No, stay',
 };
 export const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
