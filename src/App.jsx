@@ -839,9 +839,9 @@ function My() {
   const free = Array.from({ length: c.size }, (_, i) => i + 1).filter((t) => !(c.members || []).some((m) => m.turn === t));
   const next = async () => {
     if (c.remote) { try { await setMonth(c.code, c.current + 1); } catch (e) { toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية')); return; } }
-    if (c.current + 1 > c.size) { toast(tr('خلصت الجمعية. مبروك!')); }
+    if (c.current + 1 > c.size) { toast((tr('خلصت الجمعية. مبروك!') + ' 🎉')); }
     updateCircle(c.id, { current: c.current + 1 });
-    if (c.current + 1 === c.turn) toast(tr('وصلك دورك!'));
+    if (c.current + 1 === c.turn) toast((tr('وصلك دورك!') + ' 🎉'));
     if (c.remote) syncCircle(c);
   };
   const fill = async () => {
@@ -868,7 +868,7 @@ function My() {
       {finished ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '28px 20px', borderRadius: 28, background: '#F0FDF4' }}>
           <CheckCircle size={56} />
-          <span style={{ fontSize: 22, fontWeight: 700 }}>{tr('خلصت الجمعية')}</span>
+          <span style={{ fontSize: 22, fontWeight: 700 }}>{tr('خلصت الجمعية') + ' 🎉'}</span>
           <span style={{ fontSize: 15, color: '#4B5563', textAlign: 'center' }}>{tr('كل الأعضاء استلموا أدوارهم. سجلك في السداد ممتاز.')}</span>
         </div>
       ) : <Arch c={c} />}
@@ -1035,7 +1035,7 @@ function Payout() {
     <div className="screen">
       <TopBar onBack={() => go('my')} />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '28px 20px', borderRadius: 28, background: '#FFD23F' }}>
-        <span style={{ fontSize: 18, fontWeight: 700 }}>{got ? tr('وصلك دورك!') : tr('دورك قادم')}</span>
+        <span style={{ fontSize: 18, fontWeight: 700 }}>{got ? (tr('وصلك دورك!') + ' 🎉') : tr('دورك قادم')}</span>
         <span style={{ fontSize: 52, fontWeight: 700, lineHeight: 1.05 }}>{fmt(payoutOf(c, c.turn))} {tr('د.ك')}</span>
         <span style={{ fontSize: 15 }}>{got ? tr('تحوّلت تلقائياً لحسابك') : tr('تتحوّل تلقائياً لحسابك في موعدها')}</span>
       </div>
@@ -1063,7 +1063,7 @@ function notifList(s) {
   else L.push({ k: 'paid', title: tr('تم استلام قسط ') + m.m, body: c.amount + tr(' د.ك · شكراً لالتزامك'), when: tr('اليوم'), to: 'paid', icon: ICONS.check, bg: '#F0FDF4', iconBg: '#DCFCE7', ink: '#15803D' });
   if (c.type === 'takaful' && !c.remote) L.push({ k: 'res', title: tr('الصندوق الاحتياطي غطّى عضو متأخر'), body: tr('جمعيتك ماشية بوقتها، وما يأثر على دورك.'), when: tr('أمس'), to: 'reserve', icon: ICONS.shield, bg: '#FFF6D6', iconBg: '#FFD23F', ink: '#1B1F2A' });
   if (prev && c.paid[c.current - 1]) L.push({ k: 'prev', title: tr('تم استلام قسط ') + prev.m, body: c.amount + tr(' د.ك · شكراً لالتزامك'), when: '18 ' + prev.m, to: 'paid', icon: ICONS.check, bg: '#F0FDF4', iconBg: '#DCFCE7', ink: '#15803D' });
-  L.push({ k: 'turn', title: c.current >= c.turn ? tr('وصلك دورك!') : tr('دورك بالاستلام في ') + mt.m, body: (c.current >= c.turn ? tr('تحوّل ') : tr('بيوصلك ')) + fmt(payoutOf(c, c.turn)) + tr(' د.ك تلقائياً في حسابك.'), when: c.current >= c.turn ? tr('اليوم') : '1 ' + mt.m + ' ' + mt.y, to: 'payout', icon: ICONS.gift, bg: '#F9FAFB', iconBg: '#E5E7EB', ink: '#1B1F2A' });
+  L.push({ k: 'turn', title: c.current >= c.turn ? (tr('وصلك دورك!') + ' 🎉') : tr('دورك بالاستلام في ') + mt.m, body: (c.current >= c.turn ? tr('تحوّل ') : tr('بيوصلك ')) + fmt(payoutOf(c, c.turn)) + tr(' د.ك تلقائياً في حسابك.'), when: c.current >= c.turn ? tr('اليوم') : '1 ' + mt.m + ' ' + mt.y, to: 'payout', icon: ICONS.gift, bg: '#F9FAFB', iconBg: '#E5E7EB', ink: '#1B1F2A' });
   return L;
 }
 
