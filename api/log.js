@@ -1,7 +1,7 @@
 // Adds the visitor's IP, city and device to a log event, then saves it in Supabase.
 // The secret comes from a Vercel environment variable and never reaches the browser.
-const BASE = 'https://lrwgmfypqgkihkrtlylf.supabase.co';
-const KEY = 'sb_publishable_Z_3YSs4UdovvpbJ5pqqYGg_XKiPEloD';
+const BASE = 'https://csjtqbzncpydtmssdddc.supabase.co';
+const KEY = 'sb_publishable_sJ4ob2lhK9QZPDrtz8URjQ_LHF1_pNu';
 
 function device(ua = '') {
   const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Other';

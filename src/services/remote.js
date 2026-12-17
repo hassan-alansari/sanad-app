@@ -1,8 +1,8 @@
 // Shared jam'iya data on Supabase. Each device signs in as an anonymous (guest) user,
 // and every read/write goes through database functions that check who is asking.
-const BASE = 'https://lrwgmfypqgkihkrtlylf.supabase.co';
-const KEY = 'sb_publishable_Z_3YSs4UdovvpbJ5pqqYGg_XKiPEloD';
-const AUTH = 'sanad.auth';
+const BASE = 'https://csjtqbzncpydtmssdddc.supabase.co';
+const KEY = 'sb_publishable_sJ4ob2lhK9QZPDrtz8URjQ_LHF1_pNu';
+const AUTH = 'sanad.auth2';
 
 let session = (() => { try { return JSON.parse(localStorage.getItem(AUTH)); } catch (e) { return null; } })();
 const save = (s) => { session = s; try { localStorage.setItem(AUTH, JSON.stringify(s)); } catch (e) {} };
