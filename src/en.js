@@ -123,5 +123,6 @@ export const EN = {
 'سجل الجمعيات':'Jamiya history',
 'استلمت':'You received',
 'خلصت':'Finished',
+'في':'in',
 };
 export const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

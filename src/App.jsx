@@ -749,8 +749,9 @@ function Arch({ c }) {
           <text x={(cx + yr * Math.cos(ydd)).toFixed(1)} y={(cy - yr * Math.sin(ydd) + 5).toFixed(1)} textAnchor="middle" fontSize="13" fontWeight="700" fill="#1D4ED8">{tr('أنت')}</text>
         </svg>
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 6, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05 }}>{waiting ? joined : done} {tr('من')} {n}</span>
-          <span style={{ fontSize: 14, color: '#4B5563' }}>{waiting ? tr('أعضاء انضموا') : tr('أقساط شهر') + ' ' + m.m}</span>
+          {waiting ? <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05 }}>{joined} {tr('من')} {n}</span>
+            : <span style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.1 }}>{tr('الشهر')} {Math.min(c.current, n)} {tr('من')} {n}</span>}
+          <span style={{ fontSize: 14, color: '#4B5563' }}>{waiting ? tr('أعضاء انضموا') : tr('دفع') + ' ' + done + ' ' + tr('من') + ' ' + n + ' ' + tr('في') + ' ' + m.m}</span>
         </div>
       </div>
       <div style={{ display: 'flex', gap: 14, fontSize: 13, color: '#374151', flexWrap: 'wrap', justifyContent: 'center' }}>
