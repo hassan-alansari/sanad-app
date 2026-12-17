@@ -1154,9 +1154,9 @@ function Profile() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '16px 0', borderBottom: '1px solid #E5E7EB' }}>
           <label htmlFor="nick" className="label">{tr('اسمك المستعار')}</label>
           <input id="nick" className="field" type="text" maxLength={24} value={s.nick} placeholder={tr('مثلاً: أبو سالم')} onChange={(e) => setState({ nick: e.target.value })} />
-          <label htmlFor="shownick" style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 15, cursor: 'pointer' }}>
-            <input id="shownick" type="checkbox" checked={s.showNick} onChange={() => setState({ showNick: !s.showNick })} style={{ width: 20, height: 20, accentColor: '#1D4ED8', flexShrink: 0 }} />
-            {tr('أظهر اسمي المستعار لأعضاء الجمعية')}
+          <label htmlFor="shownick" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44, cursor: 'pointer' }}>
+            <span style={{ fontSize: 16 }}>{tr('أظهر اسمي المستعار لأعضاء الجمعية')}</span>
+            <input id="shownick" type="checkbox" checked={s.showNick} onChange={() => setState({ showNick: !s.showNick })} style={{ width: 24, height: 24, accentColor: '#1D4ED8', flexShrink: 0 }} />
           </label>
         </div>
         <label htmlFor="notif" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 56, borderBottom: '1px solid #E5E7EB', cursor: 'pointer' }}>
