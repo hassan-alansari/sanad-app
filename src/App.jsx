@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   useStore, getState, setState, resetAll, isVerified, active, monthOf, typeName, shownName, fmt,
-  TAKAFUL, TAKAFUL_LIST, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull, payoutOf, gainOf,
+  TAKAFUL, TAKAFUL_LIST, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull, payoutOf, gainOf, NOW_START, NOW_YEAR,
 } from './store.js';
 import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, nextMonth, myId, openPreset, autoPays, leaveCircle, logEvent } from './services/remote.js';
 import { go, useNav } from './nav.js';
@@ -415,7 +415,7 @@ function Classic({ t = 'classic' }) {
               <CheckCircle size={24} fill={on ? '#1D4ED8' : '#FFFFFF'} ring={on ? '#1D4ED8' : '#D1D5DB'} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flexGrow: 1 }}>
                 <span style={{ fontSize: 20, fontWeight: 700 }}>{j.amount} {tr('د.ك شهرياً')}</span>
-                <span style={{ fontSize: 14, color: '#4B5563' }}>{j.size} {j.size > 10 ? tr('عضو') : tr('أعضاء')} · {left} · {tr('تبدأ')} {monthOf({ start: live[j.id] ? live[j.id].start : j.start, year: 2027 }, 1).m}</span>
+                <span style={{ fontSize: 14, color: '#4B5563' }}>{j.size} {j.size > 10 ? tr('عضو') : tr('أعضاء')} · {left} · {tr('تبدأ')} {monthOf(live[j.id] || { start: NOW_START, year: NOW_YEAR }, 1).m}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
                 <span style={{ fontSize: 14, color: '#4B5563' }}>{t === 'takaful' ? tr('تستلم حتى') : tr('تستلم')}</span>
@@ -517,7 +517,7 @@ function Create({ t }) {
   const [busy, setBusy] = useState(false);
   const create = async () => {
     setBusy(true);
-    const code = makeCode(), d = { type: t, amount, size, turn: 1, start: 0, year: 2027, current: 1, mine: true, code };
+    const code = makeCode(), d = { type: t, amount, size, turn: 1, start: NOW_START, year: NOW_YEAR, current: 1, mine: true, code };
     try {
       await createCircle(d, shownName(getState()));
       const c = joinCircle({ ...d, remote: true, members: [{ member_id: myId(), turn: 1, name: shownName(getState()), sanad: false }] });
@@ -599,13 +599,13 @@ function JoinLink({ arg }) {
   const [code, a, n, st] = (arg || '').split('.');
   const [r, setR] = useState(undefined);
   useEffect(() => { let on = true; const load = () => fetchCircle(code).then((x) => on && setR(x)).catch(() => on && setR((v) => v === undefined ? null : v)); load(); const t = setInterval(load, 5000); return () => { on = false; clearInterval(t); }; }, [code]);
-  const amount = r ? r.amount : parseInt(a, 10) || 100, size = r ? r.size : parseInt(n, 10) || 10, start = r ? r.start : parseInt(st, 10) || 0;
+  const amount = r ? r.amount : parseInt(a, 10) || 100, size = r ? r.size : parseInt(n, 10) || 10, start = r ? r.start : NOW_START;
   const taken = r ? r.members.map((m) => m.turn) : [1];
   const free = Array.from({ length: size }, (_, i) => i + 1).filter((t) => !taken.includes(t));
   const already = r && r.members.some((m) => m.member_id === myId());
   const local = s.circles.find((c) => c.code === code);
   const full = r && !free.length;
-  const draft = { type: r ? r.type : 'classic', amount, size, taken, turn: free[0] || 1, start, year: r ? r.year : 2027, current: r ? r.current : 1, code, remote: !!r };
+  const draft = { type: r ? r.type : 'classic', amount, size, taken, turn: free[0] || 1, start, year: r ? r.year : NOW_YEAR, current: r ? r.current : 1, code, remote: !!r };
   const go1 = () => {
     if (already && local) { setState({ activeId: local.id }); syncCircle(local); go('my'); return; }
     if (already && r) { const me = r.members.find((m) => m.member_id === myId()); const c = joinCircle({ ...draft, turn: me.turn, members: r.members, mine: r.creator === myId() }); syncCircle(c); go('my'); return; }
@@ -620,7 +620,7 @@ function JoinLink({ arg }) {
         <h1 className="h1" style={{ fontSize: 30, textAlign: 'center' }}>{tr('انعزمت على جمعية')}</h1>
         <p className="sub" style={{ textAlign: 'center' }}>{tr('صاحبك يبيك معه في جمعية على سند.')}</p>
       </div>
-      <Rows items={[[tr('نوع الجمعية'), typeName(r ? r.type : 'classic')], [tr('القسط الشهري'), amount + tr(' د.ك')], [tr('عدد الأعضاء'), String(size)], [tr('تبدأ'), monthOf({ start, year: r ? r.year : 2027 }, 1).m + ' ' + monthOf({ start, year: r ? r.year : 2027 }, 1).y], [r && r.type === 'takaful' ? tr('الاستلام من الدور الأول للأخير') : tr('كل عضو يستلم'), r && r.type === 'takaful' ? <span dir="ltr">{fmt(payoutOf({ type: 'takaful', amount, size }, 1)) + ' → ' + fmt(payoutOf({ type: 'takaful', amount, size }, size)) + ' ' + tr('د.ك')}</span> : fmt(amount * size) + tr(' د.ك')],
+      <Rows items={[[tr('نوع الجمعية'), typeName(r ? r.type : 'classic')], [tr('القسط الشهري'), amount + tr(' د.ك')], [tr('عدد الأعضاء'), String(size)], [tr('تبدأ'), monthOf({ start, year: r ? r.year : NOW_YEAR }, 1).m + ' ' + monthOf({ start, year: r ? r.year : NOW_YEAR }, 1).y], [r && r.type === 'takaful' ? tr('الاستلام من الدور الأول للأخير') : tr('كل عضو يستلم'), r && r.type === 'takaful' ? <span dir="ltr">{fmt(payoutOf({ type: 'takaful', amount, size }, 1)) + ' → ' + fmt(payoutOf({ type: 'takaful', amount, size }, size)) + ' ' + tr('د.ك')}</span> : fmt(amount * size) + tr(' د.ك')],
         ...(r ? [[tr('الأماكن الفاضية'), free.length + tr(' من ') + size]] : [])]} />
       <div className="spacer" />
       {r === undefined ? <button className="btn" disabled><span className="spin" /></button>

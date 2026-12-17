@@ -11,7 +11,10 @@ export const mo = (i) => (lang === 'en' ? MONTHS_EN : MONTHS)[((i % 12) + 12) % 
 export function setLang(l) { lang = l; try { localStorage.setItem('sanad.lang', l); } catch (e) {} state = { ...state }; subs.forEach((f) => f(state)); }
 export const fmt = (n) => Number(n).toLocaleString('en-US');
 
-export const TAKAFUL = { type: 'takaful', amount: 100, size: 10, start: 0, year: 2027, taken: [1, 2, 4, 9] };
+// a jamiya starts in the current real month until it is full (then its dates are fixed)
+const _now = new Date();
+export const NOW_START = _now.getMonth(), NOW_YEAR = _now.getFullYear();
+export const TAKAFUL = { type: 'takaful', amount: 100, size: 10, start: NOW_START, year: NOW_YEAR, taken: [1, 2, 4, 9] };
 export const TAKAFUL_LIST = [
   { id: 'takaful', amount: 100, size: 10, left: 6, start: 0, taken: [1, 2, 4, 9] },
   { id: 't2', amount: 50, size: 6, left: 4, start: 1, taken: [2, 5] },
@@ -68,7 +71,7 @@ export function makeCode() {
 }
 export function joinCircle(d) {
   const c = { id: 'j' + Date.now(), code: d.code || makeCode(), type: d.type, amount: d.amount, size: d.size,
-    turn: d.turn, start: d.start ?? 0, year: d.year ?? 2027, current: d.current ?? 1, mine: !!d.mine, paid: {},
+    turn: d.turn, start: d.start ?? NOW_START, year: d.year ?? NOW_YEAR, current: d.current ?? 1, mine: !!d.mine, paid: {},
     remote: !!d.remote, members: d.members || [], rpay: [] };
   setState((s) => ({ circles: [...s.circles, c], activeId: c.id, draft: null, pendingJoin: null }));
   return c;
@@ -103,7 +106,7 @@ export async function syncCircle(c) {
     // keep my nickname (or anonymous number) up to date for the other members
     const st = getState(), want = st.showNick && st.nick.trim() ? st.nick.trim() : 'عضو ' + st.memberNo;
     if (mine && mine.name !== want) { setMyName(want).catch(() => {}); logEvent('nickname', { phone: st.phone, nick: want }); mine.name = want; }
-    updateCircle(c.id, { current: r.current || 1, members: r.members, rpay: r.payments, paid, mine: r.creator === me, owner: r.creator, type: r.type || cur.type, turn: mine ? mine.turn : cur.turn });
+    updateCircle(c.id, { start: r.start ?? cur.start, year: r.year ?? cur.year, current: r.current || 1, members: r.members, rpay: r.payments, paid, mine: r.creator === me, owner: r.creator, type: r.type || cur.type, turn: mine ? mine.turn : cur.turn });
   } catch (e) { /* offline: keep last known */ }
 }
 export const syncAll = () => Promise.all(getState().circles.filter((c) => c.remote).map(syncCircle));
