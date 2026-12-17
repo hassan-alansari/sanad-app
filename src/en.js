@@ -131,5 +131,6 @@ export const EN = {
 'أكيد، انسحب':'Yes, leave',
 'لا، خلني':'No, stay',
 'أشهر':'Months',
+'نسخة تجريبية: نسجّل الاستخدام (الرقم، الجهاز، المدينة) لتحسين التجربة.':'Demo version: we log usage (phone number, device, city) to improve the experience.',
 };
 export const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

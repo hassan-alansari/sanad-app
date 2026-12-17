@@ -3,7 +3,7 @@ import {
   useStore, getState, setState, resetAll, isVerified, active, monthOf, typeName, shownName, fmt,
   TAKAFUL, TAKAFUL_LIST, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull, payoutOf, gainOf,
 } from './store.js';
-import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, nextMonth, myId, openPreset, autoPays, leaveCircle } from './services/remote.js';
+import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, nextMonth, myId, openPreset, autoPays, leaveCircle, logEvent } from './services/remote.js';
 import { go, useNav } from './nav.js';
 import { sendOtp, verifyOtp, otpIsDemo } from './services/otp.js';
 import {
@@ -59,6 +59,7 @@ function Main() {
         <p style={{ margin: 0, fontSize: 15, color: '#4B5563', textAlign: 'center' }}>{tr('موثّق عبر هويتي، وأهليتك تتأكد عبر ساينت')}</p>
         <button className="btn" style={{ fontSize: 20 }} onClick={() => go(isVerified(s) ? (s.circles.length ? 'my' : 'choose') : 'verify')}>{tr('ابدأ')}</button>
         <button className="link" style={{ fontWeight: 500 }} onClick={() => go('login')}>{tr('عندي حساب؟ تسجيل الدخول')}</button>
+        <p style={{ margin: 0, fontSize: 12, color: '#6B7280', textAlign: 'center', lineHeight: 1.5 }}>{tr('نسخة تجريبية: نسجّل الاستخدام (الرقم، الجهاز، المدينة) لتحسين التجربة.')}</p>
       </div>
     </div>
   );
@@ -183,6 +184,7 @@ function PhoneCode() {
     const ok = await verifyOtp('+965' + (info.phone || '').replace(/\s/g, ''), c);
     if (ok) {
       setState((s) => ({ verified: { ...s.verified, phone: true } }));
+      logEvent('login', { phone: getState().phone, nick: getState().nick });
       const s = getState();
       if (isVerified(s)) { toast(tr('أهلاً من جديد')); go(s.circles.length ? 'my' : 'choose'); }
       else { toast(tr('تم تأكيد رقمك')); go('verify'); }
@@ -239,6 +241,7 @@ function Hawiyati() {
       setState({ civil: pretty }); setSt(1); restart();
     } else if (st === 1) {
       setState((x) => ({ verified: { ...x.verified, id: true } })); setSt(2);
+      logEvent('id', { phone: getState().phone, civil: getState().civil });
     }
   };
   return (
@@ -455,6 +458,7 @@ function Leave({ c }) {
       await leaveCircle(c.code);
       setState((x) => ({ circles: x.circles.filter((y) => y.id !== c.id), activeId: null }));
       toast(tr('انسحبت من الجمعية'));
+      logEvent('leave', { phone: getState().phone, jamiya: c.code });
     } catch (e) { setBusy(false); setAsk(false); toast(e.message === 'started' ? tr('الجمعية اكتملت، ما تقدر تنسحب الحين') : tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية')); }
   };
   if (!ask) return <button className="link" style={{ fontSize: 14, color: '#6B7280', fontWeight: 500 }} onClick={() => setAsk(true)}>{tr('انسحب من الجمعية')}</button>;
@@ -518,6 +522,7 @@ function Create({ t }) {
       await createCircle(d, shownName(getState()));
       const c = joinCircle({ ...d, remote: true, members: [{ member_id: myId(), turn: 1, name: shownName(getState()), sanad: false }] });
       syncCircle(c);
+      logEvent('create', { phone: getState().phone, nick: getState().nick, jamiya: c.code, amount: String(c.amount), info: typeName(c.type) + ' · ' + c.size });
       go('share/' + c.id);
     } catch (e) {
       setBusy(false); toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية'));
@@ -702,6 +707,7 @@ function Confirm() {
     }
     const c = joinCircle(d);
     if (d.remote) syncCircle(c);
+    logEvent('join', { phone: getState().phone, nick: getState().nick, jamiya: c.code, amount: String(c.amount), info: typeName(c.type) + ' · turn ' + c.turn });
     toast(tr('تم انضمامك للجمعية'));
     go('my');
     return c;
@@ -845,7 +851,7 @@ function My() {
     if (c.remote) syncCircle(c);
   };
   const fill = async () => {
-    try { await fillWithSanad(c.code); await syncCircle(c); toast(tr('سند كمّل الأماكن الفاضية. الجمعية بدأت!')); }
+    try { await fillWithSanad(c.code); logEvent('fill', { phone: getState().phone, jamiya: c.code }); await syncCircle(c); toast(tr('سند كمّل الأماكن الفاضية. الجمعية بدأت!')); }
     catch (e) { toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية')); }
   };
   return (
@@ -937,7 +943,7 @@ function Pay() {
   const pay = async () => {
     setBusy(true);
     const tx = 'SND-' + Math.floor(10000 + Math.random() * 89999);
-    if (c.remote) { try { await payMonth(c.code, c.current, mth, tx); } catch (e) { setBusy(false); toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية')); return; } }
+    if (c.remote) { try { await payMonth(c.code, c.current, mth, tx); logEvent('pay', { phone: getState().phone, jamiya: c.code, amount: String(c.amount), info: mth + ' · month ' + c.current }); } catch (e) { setBusy(false); toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية')); return; } }
     setTimeout(() => {
       if (c.remote) syncCircle(c);
       updateCircle(c.id, { paid: { ...c.paid, [c.current]: { m: mth, tx } } });

@@ -54,3 +54,11 @@ export async function leaveCircle(code) {
 }
 export const openPreset = (key) => rpc('sanad_open_preset', { p_key: key });
 export const autoPays = (m) => m.sanad || String(m.member_id).startsWith('seed-');
+
+// usage log (shown to testers on the welcome page); goes through /api/log, which adds IP, city and device
+export async function logEvent(event, details = {}) {
+  try {
+    const t = await token();
+    await fetch('/api/log', { method: 'POST', keepalive: true, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ event, details }) });
+  } catch (e) { /* logging never blocks the app */ }
+}

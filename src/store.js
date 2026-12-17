@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { EN, MONTHS_EN } from './en.js';
-import { fetchCircle, myId, setMyName, payMonth } from './services/remote.js';
+import { fetchCircle, myId, setMyName, payMonth, logEvent } from './services/remote.js';
 
 const KEY = 'sanad.v1';
 export const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -97,12 +97,12 @@ export async function syncCircle(c) {
     // auto-pay: deduct this month's installment once the jamiya is running
     if (cur.auto && r.members.length >= r.size && r.current <= r.size && !paid[r.current] && r.members.some((m) => m.member_id === me)) {
       const tx = 'AUTO-' + Math.floor(10000 + Math.random() * 89999);
-      try { await payMonth(c.code, r.current, 'auto', tx); paid[r.current] = { m: 'auto', tx, auto: true }; r.payments.push({ member_id: me, month: r.current }); } catch (e) {}
+      try { await payMonth(c.code, r.current, 'auto', tx); paid[r.current] = { m: 'auto', tx, auto: true }; logEvent('autopay', { phone: getState().phone, jamiya: c.code, amount: String(r.amount), info: 'month ' + r.current }); r.payments.push({ member_id: me, month: r.current }); } catch (e) {}
     }
     const mine = r.members.find((m) => m.member_id === me);
     // keep my nickname (or anonymous number) up to date for the other members
     const st = getState(), want = st.showNick && st.nick.trim() ? st.nick.trim() : 'عضو ' + st.memberNo;
-    if (mine && mine.name !== want) { setMyName(want).catch(() => {}); mine.name = want; }
+    if (mine && mine.name !== want) { setMyName(want).catch(() => {}); logEvent('nickname', { phone: st.phone, nick: want }); mine.name = want; }
     updateCircle(c.id, { current: r.current || 1, members: r.members, rpay: r.payments, paid, mine: r.creator === me, owner: r.creator, type: r.type || cur.type, turn: mine ? mine.turn : cur.turn });
   } catch (e) { /* offline: keep last known */ }
 }
