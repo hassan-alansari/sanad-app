@@ -760,7 +760,7 @@ function Arch({ c }) {
   const pt = (d0, rr) => { const d = en ? 180 - d0 : d0; return (cx + rr * Math.cos(rad(d))).toFixed(1) + ' ' + (cy - rr * Math.sin(rad(d))).toFixed(1); };
   const sw = n > 14 ? 18 : 24;
   const done = st.filter((x) => x === 'p' || x === 'c').length;
-  const yd = rad((c.turn - 0.5) * seg), yr = r - 30;
+  const yd = rad(Math.min(140, Math.max(40, (c.turn - 0.5) * seg))), yr = r - 30;
   const ydd = en ? Math.PI - yd : yd;
   const m = monthOf(c, c.current);
   return (
@@ -772,8 +772,8 @@ function Arch({ c }) {
         </svg>
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 6, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           {waiting ? <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05 }}>{joined} {tr('من')} {n}</span>
-            : <span style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.1 }}>{tr('الشهر')} {Math.min(c.current, n)} {tr('من')} {n}</span>}
-          <span style={{ fontSize: 14, color: '#4B5563' }}>{waiting ? tr('أعضاء انضموا') : tr('دفع') + ' ' + done + ' ' + tr('من') + ' ' + n + ' ' + tr('في') + ' ' + m.m}</span>
+            : <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05 }}>{Math.min(c.current, n)} {tr('من')} {n}</span>}
+          <span style={{ fontSize: 14, color: '#4B5563' }}>{waiting ? tr('أعضاء انضموا') : tr('أشهر') + ' · ' + tr('دفع') + ' ' + done + ' ' + tr('من') + ' ' + n + ' ' + tr('في') + ' ' + m.m}</span>
         </div>
       </div>
       <div style={{ display: 'flex', gap: 14, fontSize: 13, color: '#374151', flexWrap: 'wrap', justifyContent: 'center' }}>
