@@ -2,6 +2,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import App from './App.jsx';
+import { ready } from './services/remote.js';
+ready();
 
 class Guard extends React.Component {
   constructor(p) { super(p); this.state = { err: null }; }

@@ -3,7 +3,7 @@ import {
   useStore, getState, setState, resetAll, isVerified, active, monthOf, typeName, shownName, fmt,
   TAKAFUL, TAKAFUL_LIST, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull, payoutOf, gainOf,
 } from './store.js';
-import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, setMonth, myId, openPreset, autoPays, leaveCircle } from './services/remote.js';
+import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, nextMonth, myId, openPreset, autoPays, leaveCircle } from './services/remote.js';
 import { go, useNav } from './nav.js';
 import { sendOtp, verifyOtp, otpIsDemo } from './services/otp.js';
 import {
@@ -384,7 +384,7 @@ function Classic({ t = 'classic' }) {
   const [sel, setSel] = useState(null);
   const s = useStore();
   const [live, setLive] = useState({});
-  useEffect(() => { let on = true; LIST.forEach((j) => openPreset(j.id, { ...j, type: t }).then((x) => on && x && setLive((L) => ({ ...L, [j.id]: x }))).catch(() => {})); return () => { on = false; }; }, []);
+  useEffect(() => { let on = true; LIST.forEach((j) => openPreset(j.id).then((x) => on && x && setLive((L) => ({ ...L, [j.id]: x }))).catch(() => {})); return () => { on = false; }; }, []);
   const join = () => {
     const j = LIST[sel], r = live[j.id];
     if (!r) return;
@@ -838,14 +838,14 @@ function My() {
   const waiting = c.remote && !isFull(c);
   const free = Array.from({ length: c.size }, (_, i) => i + 1).filter((t) => !(c.members || []).some((m) => m.turn === t));
   const next = async () => {
-    if (c.remote) { try { await setMonth(c.code, c.current + 1); } catch (e) { toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية')); return; } }
+    if (c.remote) { try { await nextMonth(c.code); } catch (e) { toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية')); return; } }
     if (c.current + 1 > c.size) { toast((tr('خلصت الجمعية. مبروك!') + ' 🎉')); }
     updateCircle(c.id, { current: c.current + 1 });
     if (c.current + 1 === c.turn) toast((tr('وصلك دورك!') + ' 🎉'));
     if (c.remote) syncCircle(c);
   };
   const fill = async () => {
-    try { await fillWithSanad(c.code, free); await syncCircle(c); toast(tr('سند كمّل الأماكن الفاضية. الجمعية بدأت!')); }
+    try { await fillWithSanad(c.code); await syncCircle(c); toast(tr('سند كمّل الأماكن الفاضية. الجمعية بدأت!')); }
     catch (e) { toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية')); }
   };
   return (

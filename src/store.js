@@ -23,14 +23,16 @@ export const CLASSIC_LIST = [
   { id: 'c3', amount: 50, size: 12, left: 9, start: 0, taken: [1, 2, 6] },
 ];
 
-const fresh = () => ({
+const fresh = () => ({ v3: true,
   phone: '', verified: { phone: false, id: false, ci: false }, civil: '', limit: 250,
   nick: '', showNick: true, notif: true, memberNo: String(1000 + Math.floor(Math.random() * 9000)),
   circles: [], activeId: null, draft: null, pendingJoin: null, payments: [],
 });
 
 let state = load();
-// v2: jam'iyas are shared online now; drop old device-only ones so every jamiya shown is real
+// v3: guest sign-in replaced the old device codes; earlier jamiyas belong to old test data, so start clean
+if (state.circles.length && !state.v3) { state = { ...state, circles: [], activeId: null, payments: [], v3: true }; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+if (!state.v3) state = { ...state, v3: true };
 if (state.circles.some((c) => !c.remote)) {
   state = { ...state, circles: state.circles.filter((c) => c.remote), activeId: null, payments: state.payments.filter((p) => state.circles.some((c) => c.remote && c.id === p.c)) };
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
@@ -87,7 +89,7 @@ export async function syncCircle(c) {
   if (!c || !c.remote) return;
   try {
     const r = await fetchCircle(c.code);
-    if (!r) return;
+    if (!r) { setState((st) => ({ circles: st.circles.filter((x) => x.id !== c.id), activeId: st.activeId === c.id ? null : st.activeId })); return; }
     const me = myId();
     const cur = getState().circles.find((x) => x.id === c.id) || c;
     const paid = {};
