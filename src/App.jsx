@@ -855,10 +855,6 @@ function My() {
           <Logo size={36} colors={['#1D4ED8', '#F5B700', '#1D4ED8']} label="" />
           <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>{tr('جمعيتي')}</h1>
         </div>
-        <button className="back" aria-label={tr('الإشعارات')} onClick={() => go('notifs')} style={{ position: 'relative' }}>
-          <Bell />
-          <span style={{ position: 'absolute', top: 9, left: 10, width: 9, height: 9, borderRadius: '50%', background: '#1D4ED8' }} />
-        </button>
       </div>
       {s.circles.length > 0 && (
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -24px', padding: '0 24px' }}>
