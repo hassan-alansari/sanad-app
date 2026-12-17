@@ -514,20 +514,8 @@ function Create({ t }) {
   if (amount < 10) err = tr('أقل قسط 10 د.ك');
   else if (amount > s.limit) err = tr('حسب ساينت، أعلى قسط لك ') + s.limit + tr(' د.ك');
   else if (size < 3 || size > 24) err = tr('عدد الأعضاء من 3 إلى 24');
-  const [busy, setBusy] = useState(false);
-  const create = async () => {
-    setBusy(true);
-    const code = makeCode(), d = { type: t, amount, size, turn: 1, start: NOW_START, year: NOW_YEAR, current: 1, mine: true, code };
-    try {
-      await createCircle(d, shownName(getState()));
-      const c = joinCircle({ ...d, remote: true, members: [{ member_id: myId(), turn: 1, name: shownName(getState()), sanad: false }] });
-      syncCircle(c);
-      logEvent('create', { phone: getState().phone, nick: getState().nick, jamiya: c.code, amount: String(c.amount), info: typeName(c.type) + ' · ' + c.size });
-      go('share/' + c.id);
-    } catch (e) {
-      setBusy(false); toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية'));
-    }
-  };
+  // next step: the creator picks their own turn, same picker as members who join
+  const next = () => { setState({ draft: { type: t, amount, size, taken: [], turn: 1, start: NOW_START, year: NOW_YEAR, current: 1, create: true } }); go('turn'); };
   return (
     <div className="screen">
       <TopBar onBack={() => go('classic')} />
@@ -548,7 +536,7 @@ function Create({ t }) {
       </div>
       {err && <p className="err">{err}</p>}
       <div className="spacer" />
-      <button className="btn" disabled={!!err || busy} onClick={create}>{busy ? <span className="spin" /> : tr('أنشئ الجمعية')}</button>
+      <button className="btn" disabled={!!err} onClick={next}>{tr('متابعة')}</button>
     </div>
   );
 }
@@ -635,11 +623,25 @@ function JoinLink({ arg }) {
 function TurnPick() {
   const s = useStore();
   const d = s.draft;
+  const [busy, setBusy] = useState(false);
   useEffect(() => { if (!d) go('choose', true); }, [d]);
   if (!d) return null;
   const taken = d.taken || [];
   const pickTurn = (n) => setState({ draft: { ...d, turn: n } });
   const m = monthOf(d, d.turn);
+  const create = async () => {
+    setBusy(true);
+    const code = makeCode(), c0 = { type: d.type, amount: d.amount, size: d.size, turn: d.turn, start: d.start, year: d.year, current: 1, mine: true, code };
+    try {
+      const r = await createCircle(c0, shownName(getState()));
+      const c = joinCircle({ ...c0, start: r ? r.start : c0.start, year: r ? r.year : c0.year, remote: true, members: [{ member_id: myId(), turn: d.turn, name: shownName(getState()), sanad: false }] });
+      syncCircle(c);
+      logEvent('create', { jamiya: c.code, amount: String(c.amount), info: typeName(c.type) + ' · ' + c.size + ' · turn ' + c.turn });
+      go('share/' + c.id);
+    } catch (e) {
+      setBusy(false); toast(tr('ما قدرنا نتصل، تأكد من الإنترنت وحاول مرة ثانية'));
+    }
+  };
   return (
     <div className="screen" style={{ gap: 22 }}>
       <TopBar />
@@ -663,10 +665,12 @@ function TurnPick() {
           })}
         </div>
         <span style={{ fontSize: 15, color: '#4B5563' }}>{tr('الدور')} {d.turn}: {tr('تستلم في')} {m.m} {m.y}{d.type === 'takaful' && <> · {tr('مكافأة الانتظار')}: <Gain c={d} turn={d.turn} /></>}</span>
-        <span style={{ fontSize: 13, color: '#6B7280' }}>{tr('الأدوار الرمادية محجوزة لأعضاء ثانيين.')}</span>
+        {!d.create && <span style={{ fontSize: 13, color: '#6B7280' }}>{tr('الأدوار الرمادية محجوزة لأعضاء ثانيين.')}</span>}
       </div>
       <div className="spacer" />
-      <button className="btn" onClick={() => go('confirm')}>{tr('متابعة')}</button>
+      {d.create
+        ? <button className="btn" disabled={busy} onClick={create}>{busy ? <span className="spin" /> : tr('أنشئ الجمعية')}</button>
+        : <button className="btn" onClick={() => go('confirm')}>{tr('متابعة')}</button>}
     </div>
   );
 }

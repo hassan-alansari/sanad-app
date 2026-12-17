@@ -41,8 +41,8 @@ async function rpc(fn, args = {}, retry = true) {
 }
 
 export const fetchCircle = (code) => rpc('sanad_view', { p_code: code });
-export const createCircle = ({ code, amount, size, start, year, type }, name) =>
-  rpc('sanad_create', { p_code: code, p_amount: amount, p_size: size, p_start: start || 0, p_year: year || 2027, p_type: type || 'classic', p_name: name });
+export const createCircle = ({ code, amount, size, start, year, type, turn }, name) =>
+  rpc('sanad_create', { p_code: code, p_amount: amount, p_size: size, p_start: start || 0, p_year: year || 2027, p_type: type || 'classic', p_name: name, p_turn: turn || 1 });
 // throws err.code === '23505' when that turn is already taken or the jamiya is full
 export const joinTurn = (code, turn, name) => rpc('sanad_join', { p_code: code, p_turn: turn, p_name: name });
 export const fillWithSanad = (code) => rpc('sanad_fill', { p_code: code });
