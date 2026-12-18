@@ -56,10 +56,8 @@ function Main() {
         <p style={{ margin: 0, fontSize: 19, lineHeight: 1.5, textAlign: 'center', maxWidth: 280 }}>{tr('جمعيتك تكتمل دائماً، بدون فوائد، ومن غير ما تطلب من أحد')}</p>
       </div>
       <div style={{ padding: '32px 24px calc(40px + var(--sab))', display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <p style={{ margin: 0, fontSize: 15, color: '#4B5563', textAlign: 'center' }}>{tr('موثّق عبر هويتي، وأهليتك تتأكد عبر ساينت')}</p>
         <button className="btn" style={{ fontSize: 20 }} onClick={() => go(isVerified(s) ? (s.circles.length ? 'my' : 'choose') : 'verify')}>{tr('ابدأ')}</button>
         <button className="link" style={{ fontWeight: 500 }} onClick={() => go('login')}>{tr('عندي حساب؟ تسجيل الدخول')}</button>
-        <p style={{ margin: 0, fontSize: 12, color: '#6B7280', textAlign: 'center', lineHeight: 1.5 }}>{tr('نسخة تجريبية: نسجّل الاستخدام (الرقم، الجهاز، المدينة) لتحسين التجربة.')}</p>
       </div>
     </div>
   );
