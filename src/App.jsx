@@ -3,8 +3,9 @@ import {
   useStore, getState, setState, resetAll, isVerified, active, monthOf, typeName, shownName, fmt,
   TAKAFUL, TAKAFUL_LIST, CLASSIC_LIST, joinCircle, updateCircle, makeCode, tr, mo, getLang, setLang, ss, syncCircle, syncAll, isFull, payoutOf, gainOf, NOW_START, NOW_YEAR,
 } from './store.js';
-import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, nextMonth, myId, openPreset, autoPays, leaveCircle, logEvent } from './services/remote.js';
+import { fetchCircle, createCircle, joinTurn, fillWithSanad, payMonth, nextMonth, myId, openPreset, autoPays, leaveCircle, logEvent, sendMessage, adminList, adminReply } from './services/remote.js';
 import { go, useNav } from './nav.js';
+import { useMessages, refreshMessages, addLocal, seen, unseenReplies } from './messages.js';
 import { sendOtp, verifyOtp, otpIsDemo } from './services/otp.js';
 import {
   Logo, CheckCircle, PhoneIcon, IdIcon, IdCardBig, Gauge, Shield, Bell, ICONS, TopBar, Title, Rows, BigCheck,
@@ -1075,21 +1076,27 @@ function notifList(s) {
   return L;
 }
 
+function msgNotifs(M) {
+  return M.filter((m) => m.reply).map((m) => ({ k: 'msg' + m.id, title: tr('رد فريق سند على رسالتك'), body: m.reply.length > 70 ? m.reply.slice(0, 70) + '…' : m.reply, when: msgDate(m.replied_at || m.created_at), to: 'msg/' + m.id, icon: 'M4 5h16v11H9l-5 4z', bg: '#EFF6FF', iconBg: m.seen ? '#DBEAFE' : '#1D4ED8', ink: m.seen ? '#1D4ED8' : '#FFFFFF', unseen: !m.seen }));
+}
+
 function Notifications() {
   const s = useStore();
-  const L = notifList(s);
+  const M = useMessages();
+  useEffect(() => { refreshMessages(); }, []);
+  const L = [...msgNotifs(M), ...notifList(s)];
   return (
     <div className="screen tabbed" style={{ gap: 20 }}>
       <div className="topbar"><h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>{tr('الإشعارات')}</h1></div>
       {L.length === 0 && <p className="sub">{tr('ما عندك إشعارات حالياً.')}</p>}
       <div className="stack" style={{ gap: 12 }}>
         {L.map((n) => (
-          <button key={n.k} onClick={() => go(n.to)} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: 16, borderRadius: 20, border: 0, color: '#1B1F2A', background: n.bg, textAlign: 'start', width: '100%' }}>
+          <button key={n.k} onClick={() => go(n.to)} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: 16, borderRadius: 20, border: n.unseen ? '2px solid #1D4ED8' : 0, color: '#1B1F2A', background: n.bg, textAlign: 'start', width: '100%' }}>
             <div style={{ width: 44, height: 44, borderRadius: 14, background: n.iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={n.ink} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={n.icon} /></svg>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flexGrow: 1 }}>
-              <span style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.45 }}>{n.title}</span>
+              <span style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.45 }}>{n.title}{n.unseen && <span aria-label={tr('جديد')} style={{ display: 'inline-block', width: 10, height: 10, borderRadius: '50%', background: '#1D4ED8', marginInlineStart: 8 }} />}</span>
               <span style={{ fontSize: 14, lineHeight: 1.5, color: '#4B5563' }}>{n.body}</span>
               <span style={{ fontSize: 13, color: '#6B7280' }}>{n.when}</span>
             </div>
@@ -1175,6 +1182,13 @@ function Profile() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, borderBottom: '1px solid #E5E7EB' }}><span style={{ fontSize: 16 }}>{tr('رقم الجوال')}</span><span style={{ fontSize: 16, fontWeight: 700 }} dir="ltr">+965 {s.phone}</span></div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, borderBottom: '1px solid #E5E7EB' }}><span style={{ fontSize: 16 }}>{tr('حساب الاستلام')}</span><span style={{ fontSize: 16, fontWeight: 700 }} dir="ltr">KW•• {s.memberNo}</span></div>
       </div>
+      <button onClick={() => go('contact')} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, borderRadius: 20, background: '#EFF6FF', border: '2px solid #1D4ED8', color: '#1B1F2A', textAlign: 'start', width: '100%' }}>
+        <div style={{ width: 44, height: 44, borderRadius: 14, background: '#1D4ED8', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><ChatIcon /></div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flexGrow: 1 }}>
+          <span style={{ fontSize: 16, fontWeight: 700 }}>{tr('تواصل معنا')}</span>
+          <span style={{ fontSize: 14, color: '#1E3A8A' }}>{tr('عندك سؤال أو مشكلة؟ نرد عليك هنا')}</span>
+        </div>
+      </button>
       <div className="spacer" />
       <button className="btn2" style={{ color: '#B91C1C' }} onClick={logout}>{tr('تسجيل الخروج')}</button>
       <p className="note">{tr('تسجيل الخروج في النموذج التجريبي يمسح بياناتك من هذا الجهاز')}</p>
@@ -1182,10 +1196,164 @@ function Profile() {
   );
 }
 
+/* ---------------- contact us ---------------- */
+const TOPICS = [['question', 'سؤال'], ['problem', 'مشكلة'], ['idea', 'اقتراح']];
+const topicName = (k) => tr((TOPICS.find((t) => t[0] === k) || TOPICS[0])[1]);
+const msgDate = (iso) => { const d = new Date(iso); return d.getDate() + ' ' + mo(d.getMonth()); };
+const ChatIcon = ({ c = '#fff', s = 22 }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
+);
+const chip = (on) => ({ padding: '10px 16px', borderRadius: 999, border: '2px solid ' + (on ? '#FFD23F' : '#DBEAFE'), background: on ? '#FFD23F' : '#fff', color: on ? '#1B1F2A' : '#1E3A8A', fontSize: 15, fontWeight: 700 });
+const area = { border: '2px solid #DBEAFE', borderRadius: 16, padding: '14px 16px', fontSize: 17, lineHeight: 1.6, minHeight: 140, width: '100%', resize: 'vertical', fontFamily: 'inherit', color: '#1B1F2A', background: '#fff' };
+
+function Contact() {
+  const s = useStore();
+  const L = useMessages();
+  const [topic, setTopic] = useState('question');
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { refreshMessages(); }, []);
+  const send = async () => {
+    if (!body.trim() || busy) return;
+    setBusy(true);
+    try {
+      const m = await sendMessage(topic, body.trim(), shownName(s), s.phone);
+      addLocal(m); setBody(''); toast(tr('وصلتنا رسالتك، بنرد عليك قريب'));
+      logEvent('contact', { info: topic });
+    } catch (e) { toast(tr('ما قدرنا نرسل الرسالة، جرب مرة ثانية')); }
+    setBusy(false);
+  };
+  return (
+    <div className="screen" style={{ gap: 18 }}>
+      <TopBar />
+      <Title size={30} sub={tr('نقرأ كل رسالة ونرد عليك، والرد يوصلك في الإشعارات.')}>{tr('تواصل معنا')}</Title>
+      <div className="stack" style={{ gap: 8 }}>
+        <span style={{ fontSize: 15, fontWeight: 700 }}>{tr('نوع الرسالة')}</span>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {TOPICS.map(([k, l]) => <button key={k} style={chip(topic === k)} aria-pressed={topic === k} onClick={() => setTopic(k)}>{tr(l)}</button>)}
+        </div>
+      </div>
+      <div className="stack" style={{ gap: 8 }}>
+        <label htmlFor="msg" style={{ fontSize: 15, fontWeight: 700 }}>{tr('رسالتك')}</label>
+        <textarea id="msg" style={area} maxLength={1000} value={body} placeholder={tr('اكتب سؤالك أو المشكلة اللي واجهتك…')} onChange={(e) => setBody(e.target.value)} />
+      </div>
+      <button className="btn" disabled={!body.trim() || busy} onClick={send}>{busy ? <span className="spin" /> : tr('أرسل الرسالة')}</button>
+      {L.length > 0 && (
+        <div className="stack" style={{ gap: 10, marginTop: 4 }}>
+          <span style={{ fontSize: 15, fontWeight: 700 }}>{tr('رسائلك السابقة')}</span>
+          {L.map((m) => (
+            <button key={m.id} onClick={() => go('msg/' + m.id)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 16, border: 0, background: '#FFF6D6', color: '#1B1F2A', textAlign: 'start', width: '100%' }}>
+              <span style={{ fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.body}</span>
+              <span style={{ flexShrink: 0, fontSize: 12, fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: m.reply ? '#DCFCE7' : '#DBEAFE', color: m.reply ? '#15803D' : '#1D4ED8' }}>{m.reply ? tr('تم الرد') : tr('بانتظار الرد')}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MsgView({ id }) {
+  const L = useMessages();
+  const m = L.find((x) => String(x.id) === String(id));
+  useEffect(() => { if (!m) refreshMessages(); else seen(m.id); }, [m && m.id, m && m.reply]);
+  const bub = (mine) => ({ padding: '14px 16px', borderRadius: 20, fontSize: 16, lineHeight: 1.6, maxWidth: '88%', whiteSpace: 'pre-wrap', wordBreak: 'break-word', alignSelf: mine ? 'flex-start' : 'flex-end', background: mine ? '#EFF6FF' : '#FFF6D6' });
+  return (
+    <div className="screen" style={{ gap: 18 }}>
+      <TopBar label={m ? topicName(m.topic) + ' · ' + msgDate(m.created_at) : ''} />
+      <h1 className="h1" style={{ fontSize: 28 }}>{m && m.reply ? tr('رد فريق سند') : tr('رسالتك')}</h1>
+      {m && <div style={bub(true)}><div style={{ fontSize: 13, fontWeight: 700, color: '#1D4ED8', marginBottom: 4 }}>{tr('أنت')}</div>{m.body}</div>}
+      {m && m.reply && <div style={bub(false)}><div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{tr('فريق سند')}</div>{m.reply}</div>}
+      {m && !m.reply && <p className="sub" style={{ color: '#1E3A8A' }}>{tr('وصلتنا رسالتك. بنرد عليك قريب، والرد يوصلك في الإشعارات.')}</p>}
+      <div className="spacer" />
+      <button className="btn2" style={{ borderColor: '#1D4ED8', color: '#1D4ED8' }} onClick={() => go('contact')}>{tr('أرسل رسالة ثانية')}</button>
+    </div>
+  );
+}
+
+const ADMIN_KEY = 'sanad.admin';
+function Admin() {
+  const [key, setKey] = useState(() => { try { return localStorage.getItem(ADMIN_KEY) || ''; } catch (e) { return ''; } });
+  const [code, setCode] = useState('');
+  const [list, setList] = useState(null);
+  const [err, setErr] = useState('');
+  const [tab, setTab] = useState('open');
+  const [drafts, setDrafts] = useState({});
+  const [sending, setSending] = useState(null);
+  const load = async (k = key) => {
+    if (!k) return;
+    try { setList(await adminList(k)); setErr(''); }
+    catch (e) { if (/wrong code/.test(e.message)) { setErr(tr('الرمز غلط')); setKey(''); try { localStorage.removeItem(ADMIN_KEY); } catch (x) {} } }
+  };
+  useEffect(() => { load(); if (!key) return; const t = setInterval(() => { if (!document.hidden) load(); }, 8000); return () => clearInterval(t); }, [key]);
+  const enter = async () => {
+    const k = code.trim().toUpperCase(); if (!k) return;
+    try { const r = await adminList(k); try { localStorage.setItem(ADMIN_KEY, k); } catch (e) {} setKey(k); setList(r); setErr(''); }
+    catch (e) { setErr(/wrong code/.test(e.message) ? tr('الرمز غلط') : tr('ما قدرنا نتصل، جرب مرة ثانية')); }
+  };
+  const reply = async (m) => {
+    const t = (drafts[m.id] || '').trim(); if (!t) return;
+    setSending(m.id);
+    try { await adminReply(key, m.id, t); setDrafts({ ...drafts, [m.id]: '' }); toast(tr('تم إرسال الرد')); await load(); }
+    catch (e) { toast(tr('ما قدرنا نرسل الرد')); }
+    setSending(null);
+  };
+  if (!key) return (
+    <div className="screen">
+      <TopBar />
+      <Title sub={tr('هذي الصفحة لفريق سند فقط. اكتب الرمز السري.')}>{tr('صندوق الرسائل')}</Title>
+      <input className="field" style={{ borderColor: '#DBEAFE' }} dir="ltr" value={code} placeholder={tr('الرمز السري')} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && enter()} autoCapitalize="characters" />
+      {err && <p className="err">{err}</p>}
+      <div className="spacer" />
+      <button className="btn" onClick={enter} disabled={!code.trim()}>{tr('دخول')}</button>
+    </div>
+  );
+  const open = (list || []).filter((m) => !m.reply), done = (list || []).filter((m) => m.reply);
+  const shown = tab === 'open' ? open : done;
+  const pill = { problem: ['#FEE2E2', '#B91C1C'], idea: ['#DCFCE7', '#15803D'], question: ['#DBEAFE', '#1D4ED8'] };
+  return (
+    <div className="screen" style={{ gap: 14 }}>
+      <div className="topbar">
+        <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>{tr('صندوق الرسائل')}</h1>
+        {open.length > 0 && <span style={{ padding: '5px 12px', borderRadius: 999, background: '#FFD23F', fontSize: 14, fontWeight: 700 }}>{open.length} {tr('جديدة')}</span>}
+      </div>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button style={chip(tab === 'open')} onClick={() => setTab('open')}>{tr('بانتظار الرد')} ({open.length})</button>
+        <button style={chip(tab === 'done')} onClick={() => setTab('done')}>{tr('تم الرد')} ({done.length})</button>
+      </div>
+      {list === null && <p className="sub">{tr('جاري التحميل…')}</p>}
+      {list && shown.length === 0 && <p className="sub" style={{ color: '#1E3A8A' }}>{tab === 'open' ? tr('ما في رسائل جديدة.') : tr('ما رديت على أي رسالة بعد.')}</p>}
+      {shown.map((m) => (
+        <div key={m.id} style={{ border: '2px solid ' + (m.reply ? '#DBEAFE' : '#1D4ED8'), borderRadius: 20, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+            <b style={{ fontSize: 15 }}>{m.name || tr('عضو')}{m.phone ? <> · <span dir="ltr">{m.phone}</span></> : null}</b>
+            <span style={{ fontSize: 12, fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: pill[m.topic][0], color: pill[m.topic][1], flexShrink: 0 }}>{topicName(m.topic)}</span>
+          </div>
+          <div style={{ fontSize: 16, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.body}</div>
+          <span style={{ fontSize: 13, color: '#1E3A8A' }}>{msgDate(m.created_at)} · {new Date(m.created_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+          {m.reply ? (
+            <div style={{ background: '#FFF6D6', borderRadius: 14, padding: 12, fontSize: 15, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}><b>{tr('ردك:')}</b> {m.reply}{m.seen ? <span style={{ display: 'block', fontSize: 12, color: '#15803D', fontWeight: 700, marginTop: 4 }}>{tr('شافه المستخدم')}</span> : null}</div>
+          ) : (
+            <>
+              <textarea style={{ ...area, minHeight: 90, fontSize: 15 }} maxLength={2000} value={drafts[m.id] || ''} placeholder={tr('اكتب ردك…')} onChange={(e) => setDrafts({ ...drafts, [m.id]: e.target.value })} />
+              <button className="btn" style={{ height: 48, fontSize: 17 }} disabled={!(drafts[m.id] || '').trim() || sending === m.id} onClick={() => reply(m)}>{sending === m.id ? <span className="spin" /> : tr('أرسل الرد')}</button>
+            </>
+          )}
+        </div>
+      ))}
+      <button className="link" onClick={() => { try { localStorage.removeItem(ADMIN_KEY); } catch (e) {} setKey(''); setList(null); }}>{tr('خروج من الصندوق')}</button>
+    </div>
+  );
+}
+
 /* ---------------- nav + shell ---------------- */
 function Nav({ at }) {
+  const n = unseenReplies(useMessages());
   const it = (k, label, icon) => (
-    <button className={at === k ? 'on' : ''} aria-current={at === k ? 'page' : undefined} onClick={() => go(k)}>{icon}{label}</button>
+    <button className={at === k ? 'on' : ''} aria-current={at === k ? 'page' : undefined} onClick={() => go(k)} style={{ position: 'relative' }}>
+      {icon}{label}
+      {k === 'notifs' && n > 0 && <span aria-label={n + ' ' + tr('جديد')} style={{ position: 'absolute', top: 2, left: '50%', marginLeft: 6, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: '#1D4ED8', color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{n}</span>}
+    </button>
   );
   return (
     <nav className="nav">
@@ -1216,7 +1384,7 @@ function Brand() {
 }
 
 const TABS = ['my', 'notifs', 'profile'];
-const OPEN = ['', 'login', 'verify', 'phone', 'code', 'hawiyati', 'cinet', 'j'];
+const OPEN = ['', 'login', 'verify', 'phone', 'code', 'hawiyati', 'cinet', 'j', 'admin'];
 
 export default function App() {
   const [r0, arg] = useRoute();
@@ -1232,8 +1400,11 @@ export default function App() {
   }, [r]);
   useEffect(() => {
     syncAll();
-    const t = setInterval(() => { if (!document.hidden) syncAll(); }, 4000);
-    const f = () => syncAll();
+    let tick = 0;
+    const msgs = () => { if (isVerified(getState())) refreshMessages(); };
+    msgs();
+    const t = setInterval(() => { if (!document.hidden) { syncAll(); if (++tick % 4 === 0) msgs(); } }, 4000);
+    const f = () => { syncAll(); msgs(); };
     window.addEventListener('focus', f); document.addEventListener('visibilitychange', f);
     return () => { clearInterval(t); window.removeEventListener('focus', f); document.removeEventListener('visibilitychange', f); };
   }, []);
@@ -1254,6 +1425,7 @@ export default function App() {
     choose: <Choose />, classic: <Classic />, takaful: <Classic t="takaful" />, create: <Create t={arg} />, share: <Share id={arg} />, j: <JoinLink arg={arg} />,
     confirm: <Confirm />, turn: <TurnPick />, my: <My />, pay: <Pay />, paid: <PaySuccess />, reserve: <Reserve />, payout: <Payout />,
     notifs: <Notifications />, notif: <NotifDetail />, profile: <Profile />,
+    contact: <Contact />, msg: <MsgView id={arg} />, admin: <Admin />,
   };
   const view = screens[r] || <Main />;
   return (

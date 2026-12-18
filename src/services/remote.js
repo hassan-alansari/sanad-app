@@ -64,3 +64,10 @@ export async function logEvent(event, details = {}) {
     await fetch('/api/log', { method: 'POST', keepalive: true, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ event, details }) });
   } catch (e) { /* logging never blocks the app */ }
 }
+
+// contact us: users send messages, the Sanad team replies from the private inbox page (#/admin)
+export const sendMessage = (topic, body, name, phone) => rpc('sanad_msg_send', { p_topic: topic, p_body: body, p_name: name || '', p_phone: phone || '' });
+export const myMessages = () => rpc('sanad_msg_mine');
+export const markSeen = (id) => rpc('sanad_msg_seen', { p_id: id });
+export const adminList = (key) => rpc('sanad_admin_list', { p_key: key });
+export const adminReply = (key, id, reply) => rpc('sanad_admin_reply', { p_key: key, p_id: id, p_reply: reply });
