@@ -1383,6 +1383,19 @@ function Brand() {
   );
 }
 
+// desktop only: QR code in the empty space beside the phone, so visitors (e.g. the jury) can open Sanad on their own phones
+function QrPanel() {
+  return (
+    <aside className="qr">
+      <div style={{ background: '#fff', borderRadius: 28, padding: 22, border: '3px solid #FFD23F', boxShadow: '0 20px 50px rgba(29,78,216,.12)' }}>
+        <img src="/qr.svg" width="200" height="200" alt={tr('رمز QR لفتح سند على الجوال')} style={{ display: 'block' }} />
+      </div>
+      <span style={{ fontSize: 22, fontWeight: 700, textAlign: 'center', lineHeight: 1.4 }}>{tr('امسح الرمز وجرّب سند على جوالك')}</span>
+      <span dir="ltr" style={{ fontSize: 16, fontWeight: 700, color: '#1D4ED8' }}>sanad-jamiya.vercel.app</span>
+    </aside>
+  );
+}
+
 const TABS = ['my', 'notifs', 'profile'];
 const OPEN = ['', 'login', 'verify', 'phone', 'code', 'hawiyati', 'cinet', 'j', 'admin'];
 
@@ -1436,6 +1449,7 @@ export default function App() {
         {TABS.includes(r) && <Nav at={r} />}
         <Toast />
       </main>
+      <QrPanel />
     </div>
   );
 }

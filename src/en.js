@@ -170,5 +170,7 @@ export const EN = {
 "اكتب ردك…":"Write your reply…",
 "أرسل الرد":"Send reply",
 "خروج من الصندوق":"Leave inbox",
+'رمز QR لفتح سند على الجوال':'QR code to open Sanad on your phone',
+'امسح الرمز وجرّب سند على جوالك':'Scan to try Sanad on your phone',
 };
 export const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
