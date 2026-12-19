@@ -107,9 +107,17 @@ function Verify() {
     );
   };
   const btn = [tr('أرسل رمز التحقق'), tr('تحقق عبر هويتي'), tr('تحقق عبر ساينت')][cur];
+  // demo shortcut: skip all three checks and go straight to choosing a jamiya
+  const skip = () => {
+    setState({ verified: { phone: true, id: true, ci: true } });
+    logEvent('skip_verify');
+    go(s.pendingJoin ? 'turn' : 'choose');
+  };
   return (
     <div className="screen" style={{ gap: 28 }}>
-      <TopBar onBack={() => go('')} label={tr('الخطوة 1 من 2')} />
+      <TopBar onBack={() => go('')} label={tr('الخطوة 1 من 2')} extra={
+        <button onClick={skip} style={{ height: 40, padding: '0 18px', borderRadius: 999, border: '2px solid #1D4ED8', background: '#fff', color: '#1D4ED8', fontSize: 15, fontWeight: 700 }}>{tr('تخطي')}</button>
+      } />
       <Title size={34} sub={tr('ثلاث خطوات سريعة. اسمك ما ينشاف لباقي أعضاء الجمعية.')}>{tr('خلّنا نتأكد منك')}</Title>
       <div className="stack" style={{ gap: 12 }}>
         {card('phone', 0, tr('رقم الهاتف'), tr('نرسل لك رمز على جوالك'), tr('تم تأكيد رقمك ') + '\u2066' + (s.phone || '') + '\u2069', <PhoneIcon />, '#DBEAFE')}
@@ -1179,7 +1187,7 @@ function Profile() {
           <input id="notif" type="checkbox" checked={s.notif} onChange={() => setState({ notif: !s.notif })} style={{ width: 24, height: 24, accentColor: '#1D4ED8' }} />
         </label>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, borderBottom: '1px solid #E5E7EB' }}><span style={{ fontSize: 16 }}>{tr('اللغة')}</span><LangToggle /></div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, borderBottom: '1px solid #E5E7EB' }}><span style={{ fontSize: 16 }}>{tr('رقم الجوال')}</span><span style={{ fontSize: 16, fontWeight: 700 }} dir="ltr">+965 {s.phone}</span></div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, borderBottom: '1px solid #E5E7EB' }}><span style={{ fontSize: 16 }}>{tr('رقم الجوال')}</span><span style={{ fontSize: 16, fontWeight: 700 }} dir="ltr">{s.phone ? "+965 " + s.phone : "—"}</span></div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, borderBottom: '1px solid #E5E7EB' }}><span style={{ fontSize: 16 }}>{tr('حساب الاستلام')}</span><span style={{ fontSize: 16, fontWeight: 700 }} dir="ltr">KW•• {s.memberNo}</span></div>
       </div>
       <button onClick={() => go('contact')} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, borderRadius: 20, background: '#EFF6FF', border: '2px solid #1D4ED8', color: '#1B1F2A', textAlign: 'start', width: '100%' }}>
