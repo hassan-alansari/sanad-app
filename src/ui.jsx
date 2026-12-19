@@ -65,12 +65,13 @@ export function NavButtons() {
     </div>
   );
 }
-export function TopBar({ label = '' }) {
+export function TopBar({ label = '', extra = null }) {
   const en = getLang() === 'en';
+  const lab = extra ? <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="step">{label}</span>{extra}</div> : <span className="step">{label}</span>;
   return (
     <div className="topbar">
-      {en ? <NavButtons /> : <span className="step">{label}</span>}
-      {en ? <span className="step">{label}</span> : <NavButtons />}
+      {en ? <NavButtons /> : lab}
+      {en ? lab : <NavButtons />}
     </div>
   );
 }
