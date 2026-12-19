@@ -1383,16 +1383,32 @@ function Brand() {
   );
 }
 
-// desktop only: QR code in the empty space beside the phone, so visitors (e.g. the jury) can open Sanad on their own phones
+// desktop only: the QR code floats, centred, in the empty space on the side of the phone without the brand panel,
+// so it never moves the layout. Hidden when that space is too narrow.
 function QrPanel() {
+  const [box, setBox] = useState(null);
+  useEffect(() => {
+    const place = () => {
+      const app = document.querySelector('.app'), brand = document.querySelector('.brand');
+      if (!app || !brand || getComputedStyle(brand).display === 'none') return setBox(null);
+      const a = app.getBoundingClientRect(), br = brand.getBoundingClientRect();
+      const left = br.left > a.left; // brand sits to the right of the phone, so the free space is on the left
+      const x0 = left ? 0 : a.right, x1 = left ? a.left : window.innerWidth;
+      const w = x1 - x0, q = Math.min(200, w - 90);
+      setBox(q >= 96 ? { left: x0, width: w, q } : null);
+    };
+    place();
+    const ro = new ResizeObserver(place); ro.observe(document.body);
+    window.addEventListener('resize', place);
+    return () => { ro.disconnect(); window.removeEventListener('resize', place); };
+  }, []);
+  if (!box) return null;
   return (
-    <aside className="qr">
-      <div style={{ background: '#fff', borderRadius: 28, padding: 22, border: '3px solid #FFD23F', boxShadow: '0 20px 50px rgba(29,78,216,.12)' }}>
-        <img src="/qr.svg" width="200" height="200" alt={tr('رمز QR لفتح سند على الجوال')} style={{ display: 'block' }} />
+    <div style={{ position: 'fixed', top: 0, bottom: 0, left: box.left, width: box.width, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+      <div style={{ background: '#fff', borderRadius: 20, padding: Math.round(box.q / 10), border: '3px solid #FFD23F' }}>
+        <img src="/qr.svg" width={box.q} height={box.q} alt={tr('رمز QR لفتح سند على الجوال')} style={{ display: 'block' }} />
       </div>
-      <span style={{ fontSize: 22, fontWeight: 700, textAlign: 'center', lineHeight: 1.4 }}>{tr('امسح الرمز وجرّب سند على جوالك')}</span>
-      <span dir="ltr" style={{ fontSize: 16, fontWeight: 700, color: '#1D4ED8' }}>sanad-jamiya.vercel.app</span>
-    </aside>
+    </div>
   );
 }
 
